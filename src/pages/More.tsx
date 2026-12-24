@@ -10,6 +10,7 @@ import { age, fmtNum, todayISO } from '../lib/format';
 import { GOALS } from '../lib/profile';
 import { wipeLocal } from '../sync/engine';
 import { IChevron, IGym, IHistory, ILibrary, ISettings } from '../components/icons';
+import { InstallCard } from '../components/InstallCard';
 import { useSync } from '../sync/SyncProvider';
 
 export default function More() {
@@ -105,13 +106,7 @@ export default function More() {
         </div>
       </div>
 
-      <div className="card">
-        <h3>Installa sul telefono</h3>
-        <p className="small muted">
-          <b>iPhone:</b> apri in Safari → pulsante Condividi → «Aggiungi alla schermata Home».<br />
-          <b>Android:</b> menu di Chrome → «Installa app».
-        </p>
-      </div>
+      <InstallCard />
 
       <div className="card tight">
         <h3>Crediti</h3>

@@ -60,13 +60,13 @@ Lo script crea la tabella `records`, attiva le regole di sicurezza (ogni utente 
 
 1. **Authentication → Sign In / Providers → Google**: attiva, incolla ID client e secret, salva.
 2. **Authentication → URL Configuration**:
-   - **Site URL**: l'indirizzo pubblico dell'app, es. `https://<utente>.github.io/gym-pwa/`
+   - **Site URL**: l'indirizzo pubblico dell'app, es. `https://<progetto>.vercel.app`
      (finché non l'hai pubblicata puoi mettere `http://localhost:5173`).
    - **Redirect URLs**, aggiungi tutti gli indirizzi da cui aprirai l'app:
      ```
      http://localhost:5173/**
      http://localhost:4173/**
-     https://<utente>.github.io/gym-pwa/**
+     https://<progetto>.vercel.app/**
      ```
      Se provi dal telefono con l'IP del PC aggiungi anche quello, es. `http://192.168.1.20:5173/**`.
 
@@ -88,15 +88,16 @@ Lo script crea la tabella `records`, attiva le regole di sicurezza (ogni utente 
    persone configura un SMTP tuo (**Authentication → Emails → SMTP Settings**, es. Resend o Brevo, gratuiti per volumi
    piccoli).
 
-## 6. Pubblicazione (GitHub Pages)
+## 6. Pubblicazione (Vercel)
 
-Il workflow `.github/workflows/deploy.yml` legge i due valori dalle **variabili** del repository:
-**GitHub → Settings → Secrets and variables → Actions → Variables → New repository variable**
+Vercel costruisce l'app a ogni push e deve conoscere i due valori: **Project → Settings → Environment Variables**
 
 - `VITE_SUPABASE_URL`
 - `VITE_SUPABASE_ANON_KEY`
 
-Poi ricordati di aggiungere l'indirizzo GitHub Pages ai *Redirect URLs* (punto 4b).
+Vite li inserisce nel codice **durante la build**: dopo averli aggiunti o cambiati, rifai il deploy
+(*Deployments → ··· → Redeploy*). Poi aggiungi l'indirizzo Vercel ai *Redirect URLs* (punto 4b).
+I passi completi sono in [MANUALE.md](MANUALE.md) §3.
 
 ---
 

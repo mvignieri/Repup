@@ -8,6 +8,7 @@ import { fmtDuration, fmtNum, isoWeekday } from '../lib/format';
 import { WEEKDAYS, WEEKDAYS_SHORT } from '../lib/i18n';
 import { itemsSummary, runModeLabel, runTypeLabel } from '../lib/runblock';
 import { ICheck, IChevron, IDone, IFartlek, IFire, IGym, ILibrary, INote, IPlay, IProfile, IRest, IRun, ITimer, IWeight, IWorkout, RunTypeIcon } from '../components/icons';
+import { InstallCard } from '../components/InstallCard';
 import { estimateWorkoutSec, startRun, startSession } from '../lib/session';
 
 function greeting() {
@@ -154,6 +155,8 @@ export default function Home() {
         <div className="tile"><span className="ico violet"><ITimer weight="duotone" /></span><Stat value={week?.minutes ? fmtDuration(week.minutes * 60) : '0 min'} label="Tempo" /></div>
         <div className="tile"><span className="ico blue"><IWeight weight="duotone" /></span><Stat value={latestWeight ? fmtNum(latestWeight.kg) : '–'} label="Peso kg" /></div>
       </div>
+
+      <InstallCard compact />
 
       <div className="section-title"><h2>Scorciatoie</h2></div>
       <div className="quick">

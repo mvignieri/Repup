@@ -5,12 +5,14 @@ import { HashRouter } from 'react-router-dom';
 import App from './App';
 import { ToastProvider } from './components/ui';
 import { requestPersistence } from './db/db';
+import { captureInstallPrompt } from './lib/install';
 import { SyncProvider } from './sync/SyncProvider';
 import { installTracker } from './sync/tracker';
 import './styles.css';
 
 installTracker(); // prima di qualsiasi scrittura su IndexedDB
 void requestPersistence();
+captureInstallPrompt(); // l'evento di installazione (Android/desktop) arriva presto: va intercettato prima del render
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

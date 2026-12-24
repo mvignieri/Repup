@@ -53,6 +53,8 @@ export {
   ArrowCounterClockwise as IRepeat,
   HandFist as IFirstTime,
   DeviceMobile as IInstall,
+  Export as IShareIOS,
+  PlusSquare as IAddHome,
   DownloadSimple as IDownload,
   UploadSimple as IUpload,
   Trash as ITrash,

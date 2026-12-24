@@ -66,25 +66,45 @@ solo in locale.
 La cartella `dist/` è un sito statico e si pubblica gratuitamente su qualsiasi hosting statico. **Serve HTTPS** per
 installare la PWA e usare service worker, wake lock e condivisione: tutti gli hosting sotto lo offrono.
 
-### GitHub Pages (consigliato, workflow già incluso)
+### Vercel (scelto)
 
-1. Crea un repository su GitHub e fai push del progetto.
-2. In *Settings → Pages* scegli **Source: GitHub Actions**.
-3. A ogni push su `main` il workflow `.github/workflows/deploy.yml` esegue test e build e pubblica il sito su
-   `https://<utente>.github.io/<repo>/`.
+1. Su <https://vercel.com> accedi con GitHub → **Add New → Project** → importa il repository.
+2. Lascia le impostazioni rilevate: Framework **Vite**, Build Command `npm run build`, Output Directory `dist`.
+3. In **Environment Variables** aggiungi `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (gli stessi valori di
+   `.env.local`; senza, l'app funziona ma senza account). Sono lette **al momento della build**: se le cambi, rifai il
+   deploy (*Deployments → ··· → Redeploy*).
+4. **Deploy.** L'app è su `https://<progetto>.vercel.app`.
+5. In Supabase aggiungi `https://<progetto>.vercel.app/**` ai *Redirect URLs* e, se è l'indirizzo principale,
+   impostalo come *Site URL* ([SUPABASE.md](SUPABASE.md) §4b).
 
-Funziona in una sotto-cartella perché Vite usa `base: './'` e il routing usa l'hash (`#/...`): vedi §9.
+Da lì ogni push su `main` pubblica una nuova versione; ogni altro ramo o pull request riceve un'anteprima con un
+indirizzo suo (da aggiungere ai *Redirect URLs* se vuoi provarci il login, es. `https://*-<utente>.vercel.app/**`).
+
+### Controllo automatico (GitHub Actions)
+
+Il workflow `.github/workflows/ci.yml` esegue test, verifica dei tipi e build a ogni push e pull request. Non
+pubblica nulla: serve ad accorgersi subito di un errore, anche prima che Vercel provi a pubblicare.
 
 ### In alternativa
 
-- **Netlify / Cloudflare Pages:** collega il repository, comando di build `npm run build`, cartella `dist`.
+- **Netlify / Cloudflare Pages / GitHub Pages:** comando di build `npm run build`, cartella `dist`. Funziona anche in
+  una sotto-cartella perché Vite usa `base: './'` e il routing usa l'hash (`#/...`): vedi §9.
 - **Manuale:** carica il contenuto di `dist/` su qualsiasi server HTTPS.
 
 ### Installazione
 
-- **iPhone (Safari):** apri il sito → pulsante Condividi → *Aggiungi alla schermata Home*. Aprila sempre dall'icona: solo
-  così i dati sono al sicuro dalla pulizia automatica di Safari e il wake lock funziona.
-- **Android (Chrome):** menu → *Installa app*.
+- **iPhone:** nessun browser mostra un pulsante "Installa" e Apple non permette ai siti di chiederlo (l'evento
+  `beforeinstallprompt` esiste solo su Android e computer). Si installa dal menu: Safari → **Condividi** (su iOS 26 nel
+  menu **···** accanto all'indirizzo) → **Aggiungi alla schermata Home** → lascia attivo *Apri come app web* →
+  **Aggiungi**. Da iOS 16.4 la stessa voce c'è anche in Chrome, Edge e Firefox (pulsante Condividi nella barra
+  dell'indirizzo). I browser interni alle app (Instagram, Gmail, WhatsApp…) non la offrono: apri il link in Safari.
+  Aprila sempre dall'icona: solo così i dati sono al sicuro dalla pulizia automatica di Safari e il wake lock funziona.
+- **Android / computer (Chrome, Edge):** RepUp mostra il suo pulsante **Installa**; in alternativa menu → *Installa app*.
+
+L'app riconosce il dispositivo e il browser (`lib/install.ts`) e mostra i passi giusti: un invito nella Home, che si
+può chiudere (ricompare dopo 30 giorni), e una scheda sempre presente in *Profilo* finché l'app non è installata.
+Aperta dall'icona non mostra più nulla. Da un indirizzo `http` (es. l'IP del PC in Wi-Fi) l'icona si aggiunge, ma
+offline e schermo acceso funzionano solo dall'indirizzo `https`: l'app lo segnala.
 
 ### Aggiornamenti
 
@@ -410,7 +430,7 @@ con PGlite (Postgres in WebAssembly) simulando lo schema `auth` di Supabase: RLS
 | **Login con redirect e PKCE** | Il popup non funziona bene nelle PWA installate. Con PKCE il codice torna come `?code=` nella query string e non disturba l'HashRouter (il flusso "implicit" userebbe l'`#`). |
 | **Codice via email oltre a Google** | Su iPhone l'app installata può isolare i dati da Safari e far fallire il ritorno dal login Google: il codice a 6 cifre si digita nell'app e funziona sempre. Un *magic link* invece aprirebbe Safari. |
 | **Uscire = togliere i dati dal dispositivo** | Evita che un telefono condiviso mostri i dati dell'account precedente. I dati sono online; se ci sono modifiche non inviate l'app avvisa. |
-| **HashRouter (`#/…`)** | Le pagine statiche su GitHub Pages non gestiscono le rotte lato server: con l'hash ogni link funziona, anche al refresh e in sotto-cartella. |
+| **HashRouter (`#/…`)** | Un hosting statico non conosce le rotte dell'app: con l'hash ogni link funziona, anche al refresh e in sotto-cartella, su qualsiasi hosting (Vercel, GitHub Pages…) senza regole di riscrittura. |
 | **`base: './'`** | La build funziona in qualsiasi percorso senza riconfigurare. |
 | **Database esercizi incluso, caricato lazy** | Offline completo. Il caricamento lazy non rallenta l'avvio: il JSON si carica solo quando serve. |
 | **Grafici SVG fatti a mano** | Servivano solo linee semplici: una libreria di grafici avrebbe aggiunto 100+ KB. Il colore della linea (`#86ad17`) è stato validato per contrasto e leggibilità sul fondo scuro. Hanno tooltip al tocco e accanto c'è sempre la lista dei valori. |
@@ -509,13 +529,13 @@ gym-pwa/
 │  ├─ styles.css              ← tutto lo stile (variabili CSS in :root)
 │  ├─ data/exercises.json     ← database esercizi generato
 │  ├─ db/                     ← types.ts (modello), db.ts (Dexie), backup.ts
-│  ├─ lib/                    ← fartlek, progression, session, runblock, feedback, exercises, share, audio, wakelock, format, i18n, profile
+│  ├─ lib/                    ← fartlek, progression, session, runblock, feedback, install, exercises, share, audio, wakelock, format, i18n, profile
 │  ├─ sync/                   ← tracker (coda modifiche), engine (push/pull), supabase (client), SyncProvider (React)
 │  ├─ hooks/                  ← useNow, useExercises, useProfile, useLocalStorage
-│  ├─ components/             ← UI riusabile (Sheet, NumInput, LineChart, Calendar, ExercisePicker, RestTimer, TransitionBar, SessionRunCard, RunPicker, Confetti, Timeline…)
+│  ├─ components/             ← UI riusabile (Sheet, NumInput, LineChart, Calendar, ExercisePicker, RestTimer, TransitionBar, SessionRunCard, RunPicker, Confetti, InstallCard, icons, Timeline…)
 │  └─ pages/                  ← una schermata per file
 ├─ tests/                     ← vitest: fartlek, progressione, database/ricerca esercizi, sincronizzazione
-├─ .github/workflows/deploy.yml ← pubblicazione automatica su GitHub Pages
+├─ .github/workflows/ci.yml   ← test e build a ogni push (la pubblicazione la fa Vercel)
 └─ vite.config.ts             ← build + configurazione PWA e cache
 ```
 

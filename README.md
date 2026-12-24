@@ -11,5 +11,7 @@ npm test         # test
 npm run build    # build in dist/
 ```
 
+Pubblicata su **Vercel** (deploy automatico a ogni push su `main`); GitHub Actions esegue test e build a ogni push.
+
 📖 Documentazione completa, scelte progettuali e roadmap: [docs/MANUALE.md](docs/MANUALE.md)
 ☁️ Account Google e sincronizzazione (facoltativi): [docs/SUPABASE.md](docs/SUPABASE.md)

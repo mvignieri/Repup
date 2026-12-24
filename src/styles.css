@@ -389,6 +389,12 @@ a.chip { color: var(--text-2); }
 .spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* ---------- installazione ---------- */
+.install-card { display: flex; flex-direction: column; gap: 12px; border-color: rgba(200, 255, 46, 0.22); }
+.install-steps { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 8px; color: var(--text-2); }
+.install-steps li::marker { color: var(--accent); font-weight: 800; }
+.install-steps b { color: var(--text); }
+
 /* ---------- animazioni ---------- */
 @keyframes fade { from { opacity: 0; } }
 @keyframes route-in { from { opacity: 0; } }
