@@ -20,7 +20,7 @@ import { activeSession, startRun } from '../lib/session';
 import { generateFartlek } from '../lib/fartlek';
 import { resolvePreset, runTypeLabel } from '../lib/runblock';
 import { useWakeLock } from '../lib/wakelock';
-import { ICheck, IClose, IConfetti, IIncrease, IMinus, INote, IRest, IRun, ITransition, ITrophy } from '../components/icons';
+import { ICheck, IClose, IConfetti, IIncrease, IMinus, INote, IPlay, IPlus, IRest, IRun, ITransition, ITrophy } from '../components/icons';
 import { defaultSets } from './WorkoutEdit';
 
 function describeSet(ex: Exercise | undefined, s: SetLog | undefined, tracking: SessionExercise['tracking']) {
@@ -47,10 +47,15 @@ export default function SessionPlayer() {
   const [picker, setPicker] = useState(false);
   const [summary, setSummary] = useState<{ prs: Pr[] } | null>(null);
   const [pop, setPop] = useState<string>(); // ultima spunta, per animare solo quella
-  const tick = useNow(1000, !!s && !summary);
+  const tick = useNow(1000, !!s && !s.pending && !summary);
   useWakeLock(!!s && !s.endedAt);
 
-  useEffect(() => { void activeSession().then((x) => setS(x ?? null)); }, []);
+  useEffect(() => {
+    void activeSession().then((x) => {
+      setS(x ?? null);
+      if (x?.pending && !x.exercises.length) setPicker(true); // allenamento libero appena creato: si parte dagli esercizi
+    });
+  }, []);
 
   // corse avviate da questo allenamento (blocchi di corsa), per blocco
   const sessionId = s?.id;
@@ -100,6 +105,10 @@ export default function SessionPlayer() {
   const updateSet = (ex: SessionExercise, i: number, patch: Partial<SetLog>) =>
     updateEx(ex.uid, { sets: ex.sets.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
 
+  /** Avvia la durata. Spuntare una serie o avviare una corsa prima di «Inizia» avvia comunque l'allenamento. */
+  const began = (cur: Session): Session => (cur.pending ? { ...cur, pending: undefined, startedAt: now() } : cur);
+  const begin = () => { unlockAudio(); feedback.setDone(); save(began(s)); };
+
   const toggleDone = (exIdx: number, setIdx: number) => {
     unlockAudio();
     const ex = s.exercises[exIdx];
@@ -132,7 +141,7 @@ export default function SessionPlayer() {
       setPop(`${ex.uid}:${setIdx}`);
       if (exercises[exIdx].sets.every((x) => x.done)) feedback.exerciseDone(); else feedback.setDone();
     }
-    save({ ...s, exercises, rest, transition, transitions });
+    save({ ...(done ? began(s) : s), exercises, rest, transition, transitions });
   };
 
   /** Chiude il cambio esercizio registrandone la durata. */
@@ -148,7 +157,7 @@ export default function SessionPlayer() {
     const preset = await resolvePreset(ex.run!);
     const runId = await startRun(preset, s.gymId, undefined, generateFartlek(preset), { sessionId: s.id, blockUid: ex.uid });
     if (!runId) return;
-    const base = s.transition ? { ...s, ...closeTransition(s, ex.uid) } : s;
+    const base = began(s.transition ? { ...s, ...closeTransition(s, ex.uid) } : s);
     save({ ...base, rest: undefined, exercises: base.exercises.map((e) => (e.uid === ex.uid ? { ...e, run: { ...e.run!, preset, runId } } : e)) });
     nav('/run/play');
   };
@@ -211,7 +220,7 @@ export default function SessionPlayer() {
     nav('/', { replace: true });
   };
 
-  const elapsed = Math.floor(((s.endedAt ?? tick) - s.startedAt) / 1000);
+  const elapsed = s.pending ? 0 : Math.floor(((s.endedAt ?? tick) - s.startedAt) / 1000);
   const runItems = s.exercises.filter((e) => e.run);
   const runsDone = runItems.filter((e) => runs?.get(e.uid)?.endedAt).length;
   const total = s.exercises.reduce((n, e) => n + e.sets.length, 0) + runItems.length;
@@ -221,7 +230,20 @@ export default function SessionPlayer() {
 
   return (
     <div className="page no-tabs" style={{ paddingBottom: s.rest || s.transition ? 190 : undefined }}>
-      <TopBar title={s.name} back="/" right={<button className="btn primary sm" onClick={finish}>Termina</button>} />
+      <TopBar title={s.name} back="/" right={s.pending ? undefined : <button className="btn primary sm" onClick={finish}>Termina</button>} />
+      {s.pending ? (
+        <div className="card prep-card">
+          <span className="eyebrow">Prepara l'allenamento</span>
+          <p className="small muted">
+            {s.exercises.length
+              ? <>Aggiungi o togli esercizi e imposta serie e carichi. La durata parte quando premi <b>Inizia</b>.</>
+              : <>Scegli gli esercizi che vuoi fare oggi. La durata parte solo quando premi <b>Inizia</b>.</>}
+          </p>
+          {s.exercises.length
+            ? <button className="btn primary block lg" onClick={begin}><IPlay weight="fill" /> Inizia allenamento</button>
+            : <button className="btn primary block lg" onClick={() => setPicker(true)}><IPlus /> Scegli gli esercizi</button>}
+        </div>
+      ) : (
       <div className="card tight">
         <div className="grid3">
           <Stat value={<span className="tnum">{fmtClock(elapsed)}</span>} label="Durata" />
@@ -230,6 +252,7 @@ export default function SessionPlayer() {
         </div>
         <div className="progress"><div style={{ width: `${total ? (done / total) * 100 : 0}%` }} /></div>
       </div>
+      )}
 
       {s.exercises.map((ex, i) => {
         if (ex.run) {
@@ -290,7 +313,8 @@ export default function SessionPlayer() {
         );
       })}
 
-      <button className="btn block lg" onClick={() => setPicker(true)}>+ Aggiungi esercizio</button>
+      {(!s.pending || s.exercises.length > 0) && <button className="btn block lg" onClick={() => setPicker(true)}><IPlus /> Aggiungi esercizio</button>}
+      {s.pending && s.exercises.length > 0 && <button className="btn primary block lg" onClick={begin}><IPlay weight="fill" /> Inizia allenamento</button>}
       <textarea className="input" placeholder="Note sull'allenamento (come ti sei sentito, dolori, ecc.)" value={s.note ?? ''} onChange={(e) => save({ ...s, note: e.target.value || undefined })} />
       <button className="btn danger block" onClick={discard}>Annulla allenamento</button>
 

@@ -389,6 +389,9 @@ a.chip { color: var(--text-2); }
 .spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* ---------- allenamento da iniziare ---------- */
+.prep-card { display: flex; flex-direction: column; gap: 10px; border-color: rgba(200, 255, 46, 0.22); }
+
 /* ---------- installazione ---------- */
 .install-card { display: flex; flex-direction: column; gap: 12px; border-color: rgba(200, 255, 46, 0.22); }
 .install-steps { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 8px; color: var(--text-2); }

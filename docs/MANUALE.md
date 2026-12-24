@@ -1,7 +1,7 @@
 # RepUp – Manuale
 
 > Web app progressiva (PWA) per l'allenamento in palestra e la corsa a intervalli (fartlek).
-> Versione 0.3.2 · dicembre 2026
+> Versione 0.3.3 · dicembre 2026
 
 Indice
 
@@ -133,6 +133,10 @@ cambia poi da *Profilo → Profilo e preferenze*.
 
 ### Durante l'allenamento
 
+- **Allenamento libero** (*Allenati lo stesso* o la scorciatoia *Libero*): si apre la sessione in preparazione, con la
+  scelta degli esercizi già aperta. La durata parte solo quando premi **Inizia allenamento**, così il tempo passato a
+  scegliere non falsa la durata. Se spunti una serie o avvii una corsa prima di premere Inizia, l'allenamento parte da
+  lì. Partendo da una scheda, invece, l'allenamento inizia subito: gli esercizi li hai già scelti.
 - I pesi sono **precompilati**: se l'ultima volta hai completato tutte le serie, il carico sale dell'incremento impostato
   (2,5 kg di default). Sotto il nome vedi cosa hai fatto l'ultima volta.
 - Tocca **✓** a fine serie: parte il **recupero**. Puoi fare −15 s, +15 s o *Salta*. L'anello diventa ambra negli ultimi
@@ -258,7 +262,7 @@ questo prepara una futura sincronizzazione (§11) senza migrazioni.
 | `profile` | un solo record `id: 'me'` | dati personali + preferenze (recupero, incremento, suoni, voce) |
 | `gyms` | palestre | `schedule: {weekday 1–7, kind: workout\|run, refId}[]`, `equipment[]` |
 | `workouts` | schede (template) | `exercises: {exerciseId, tracking, restSec, sets: {reps, weight, durationSec, warmup}[], run?}[]`. Un blocco di corsa ha `exerciseId: "run:<presetId>"`, `sets: []` e `run: {presetId, preset}` |
-| `sessions` | allenamenti svolti | copia delle serie con `done`/`doneAt`/`target`. `endedAt` vuoto = in corso. `rest` = recupero attivo, `transition` = cambio esercizio attivo, `transitions[]` = cambi registrati (secondi) |
+| `sessions` | allenamenti svolti | copia delle serie con `done`/`doneAt`/`target`. `endedAt` vuoto = in corso; `pending` = allenamento libero preparato ma non ancora iniziato (`startedAt` diventa l'inizio vero quando si preme *Inizia*). `rest` = recupero attivo, `transition` = cambio esercizio attivo, `transitions[]` = cambi registrati (secondi) |
 | `runPresets` | configurazioni di corsa | `type: fartlek\|steady`, modalità, durate, range di durata e velocità, `steadySpeed` |
 | `runs` | corse svolte | sequenza di fasi generata, `startedAt`/`pausedAt`/`pausedMs`, completata sì/no; `sessionId`/`blockUid` se avviata da un allenamento |
 | `weights` | pesate | una per giorno (`date` YYYY-MM-DD) |

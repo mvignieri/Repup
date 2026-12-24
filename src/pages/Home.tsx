@@ -87,7 +87,7 @@ export default function Home() {
         <Link to="/more" className="avatar" aria-label="Profilo">{profile?.name.slice(0, 1).toUpperCase() ?? <IProfile weight="fill" />}</Link>
       </header>
 
-      {active?.session && <button className="banner" onClick={() => nav('/session')}><span className="live-dot" /><span className="grow">Allenamento in corso · {active.session.name}</span>Riprendi <IChevron weight="bold" /></button>}
+      {active?.session && <button className="banner" onClick={() => nav('/session')}>{!active.session.pending && <span className="live-dot" />}<span className="grow">{active.session.pending ? 'Allenamento da iniziare' : 'Allenamento in corso'} · {active.session.name}</span>{active.session.pending ? 'Continua' : 'Riprendi'} <IChevron weight="bold" /></button>}
       {active?.run && <button className="banner" onClick={() => nav('/run/play')}><span className="live-dot" /><span className="grow">Corsa in corso · {active.run.name}</span>Riprendi <IChevron weight="bold" /></button>}
 
       <InstallCard compact />
