@@ -1,7 +1,7 @@
 # RepUp – Manuale
 
 > Web app progressiva (PWA) per l'allenamento in palestra e la corsa a intervalli (fartlek).
-> Versione 0.3.0 · dicembre 2026
+> Versione 0.3.1 · dicembre 2026
 
 Indice
 
@@ -110,6 +110,8 @@ offline e schermo acceso funzionano solo dall'indirizzo `https`: l'app lo segnal
 
 Quando pubblichi una nuova versione, all'apertura successiva compare il banner *«Nuova versione disponibile»*.
 Toccandolo l'app si aggiorna. L'aggiornamento non è automatico, così non si interrompe un allenamento in corso.
+L'app cerca una nuova versione all'avvio, ogni volta che torna in primo piano e ogni ora: su iPhone un'app installata
+resta sospesa per giorni e altrimenti non se ne accorgerebbe. Il numero di versione è in *Profilo → Crediti*.
 
 ---
 

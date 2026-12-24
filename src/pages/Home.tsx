@@ -90,6 +90,8 @@ export default function Home() {
       {active?.session && <button className="banner" onClick={() => nav('/session')}><span className="live-dot" /><span className="grow">Allenamento in corso · {active.session.name}</span>Riprendi <IChevron weight="bold" /></button>}
       {active?.run && <button className="banner" onClick={() => nav('/run/play')}><span className="live-dot" /><span className="grow">Corsa in corso · {active.run.name}</span>Riprendi <IChevron weight="bold" /></button>}
 
+      <InstallCard compact />
+
       {gyms && gyms.length > 0 && (
         <div className="chips">
           {gyms.map((g) => <button key={g.id} className={`chip ${g.id === gym?.id ? 'on' : ''}`} onClick={() => setGymId(g.id)}><IGym weight={g.id === gym?.id ? 'fill' : 'bold'} /> {g.name}</button>)}
@@ -155,8 +157,6 @@ export default function Home() {
         <div className="tile"><span className="ico violet"><ITimer weight="duotone" /></span><Stat value={week?.minutes ? fmtDuration(week.minutes * 60) : '0 min'} label="Tempo" /></div>
         <div className="tile"><span className="ico blue"><IWeight weight="duotone" /></span><Stat value={latestWeight ? fmtNum(latestWeight.kg) : '–'} label="Peso kg" /></div>
       </div>
-
-      <InstallCard compact />
 
       <div className="section-title"><h2>Scorciatoie</h2></div>
       <div className="quick">

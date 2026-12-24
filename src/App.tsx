@@ -28,7 +28,16 @@ import ImportShared from './pages/ImportShared';
 const FULLSCREEN = ['/session', '/run/play'];
 
 function UpdateBanner() {
-  const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW();
+  const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW({
+    // Su iPhone l'app installata resta sospesa a lungo: senza questi controlli vedrebbe una nuova versione
+    // solo dopo essere stata chiusa del tutto. Cerchiamo aggiornamenti quando torna in primo piano e ogni ora.
+    onRegisteredSW(_url, reg) {
+      if (!reg) return;
+      const check = () => { if (navigator.onLine) void reg.update().catch(() => {}); };
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+      setInterval(check, 60 * 60 * 1000);
+    },
+  });
   if (!needRefresh) return null;
   return (
     <div style={{ position: 'fixed', top: 'calc(8px + env(safe-area-inset-top))', left: 12, right: 12, zIndex: 90, display: 'flex', justifyContent: 'center' }}>
