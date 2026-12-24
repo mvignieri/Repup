@@ -5,6 +5,7 @@ import { db, now, uid } from '../db/db';
 import type { Experience, Goal, Sex } from '../db/types';
 import { todayISO } from '../lib/format';
 import { EXPERIENCES, GOALS, SEXES } from '../lib/profile';
+import { InstallCard } from '../components/InstallCard';
 import { useSync } from '../sync/SyncProvider';
 
 export default function Onboarding() {
@@ -56,6 +57,7 @@ export default function Onboarding() {
             <h1 style={{ fontSize: '2.2rem' }}>Benvenuto in RepUp</h1>
             <p className="muted">Schede di allenamento, palestre, progressi e fartlek. Funziona anche offline{sync.enabled ? ', e con un account ritrovi i tuoi dati su ogni dispositivo' : ': tutto resta sul tuo telefono'}.</p>
             <p className="muted">Ti faccio solo un paio di domande per partire.</p>
+            <InstallCard compact firstRun />
             {sync.enabled && !sync.loading && (
               sync.user
                 ? <p className="small muted">Accesso effettuato come <b>{sync.user.email}</b>. Completa il profilo: verrà salvato nel tuo account.</p>

@@ -1,7 +1,7 @@
 # RepUp – Manuale
 
 > Web app progressiva (PWA) per l'allenamento in palestra e la corsa a intervalli (fartlek).
-> Versione 0.3.1 · dicembre 2026
+> Versione 0.3.2 · dicembre 2026
 
 Indice
 
@@ -94,14 +94,15 @@ pubblica nulla: serve ad accorgersi subito di un errore, anche prima che Vercel 
 ### Installazione
 
 - **iPhone:** nessun browser mostra un pulsante "Installa" e Apple non permette ai siti di chiederlo (l'evento
-  `beforeinstallprompt` esiste solo su Android e computer). Si installa dal menu: Safari → **Condividi** (su iOS 26 nel
-  menu **···** accanto all'indirizzo) → **Aggiungi alla schermata Home** → lascia attivo *Apri come app web* →
+  `beforeinstallprompt` esiste solo su Android e computer). Si installa dal menu: Safari → **Condividi** (su iOS 26 dentro
+  il pulsante **≡** o **···** accanto all'indirizzo) → **Aggiungi alla schermata Home** → lascia attivo *Apri come app web* →
   **Aggiungi**. Da iOS 16.4 la stessa voce c'è anche in Chrome, Edge e Firefox (pulsante Condividi nella barra
   dell'indirizzo). I browser interni alle app (Instagram, Gmail, WhatsApp…) non la offrono: apri il link in Safari.
   Aprila sempre dall'icona: solo così i dati sono al sicuro dalla pulizia automatica di Safari e il wake lock funziona.
 - **Android / computer (Chrome, Edge):** RepUp mostra il suo pulsante **Installa**; in alternativa menu → *Installa app*.
 
-L'app riconosce il dispositivo e il browser (`lib/install.ts`) e mostra i passi giusti: un invito nella Home, che si
+L'app riconosce il dispositivo e il browser (`lib/install.ts`) e mostra i passi giusti: già nel benvenuto del primo
+avvio (è il momento giusto, perché l'app installata ha dati separati da Safari e l'onboarding andrebbe rifatto), poi un invito in cima alla Home, che si
 può chiudere (ricompare dopo 30 giorni), e una scheda sempre presente in *Profilo* finché l'app non è installata.
 Aperta dall'icona non mostra più nulla. Da un indirizzo `http` (es. l'IP del PC in Wi-Fi) l'icona si aggiunge, ma
 offline e schermo acceso funzionano solo dall'indirizzo `https`: l'app lo segnala.

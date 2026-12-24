@@ -8,14 +8,16 @@ const DISMISS_KEY = 'installHint:dismissed';
  * Spiega come aggiungere RepUp alla schermata Home, con i passi giusti per il dispositivo.
  * - `compact`: invito nella Home, si può chiudere (non ricompare per 30 giorni).
  * - completo: sempre visibile nella pagina Profilo finché l'app non è installata.
+ * - `firstRun`: nel benvenuto dell'onboarding. È il momento giusto per installare: l'app sulla Home ha dati separati
+ *   da Safari, quindi chi completa l'onboarding nel browser dovrebbe rifarlo dentro l'app. Qui non si può chiudere.
  */
-export function InstallCard({ compact = false }: { compact?: boolean }) {
+export function InstallCard({ compact = false, firstRun = false }: { compact?: boolean; firstRun?: boolean }) {
   const platform = useInstallPlatform();
   const [dismissed, setDismissed] = useState(() => Number(localStorage.getItem(DISMISS_KEY) ?? 0) > Date.now() - 30 * 86400_000);
   const [open, setOpen] = useState(!compact);
 
   if (platform === 'installed' || (platform === 'unsupported' && compact)) return null;
-  if (compact && dismissed) return null;
+  if (compact && dismissed && !firstRun) return null;
 
   const dismiss = () => {
     localStorage.setItem(DISMISS_KEY, String(Date.now()));
@@ -29,9 +31,11 @@ export function InstallCard({ compact = false }: { compact?: boolean }) {
         <span className="ico lime sm"><IInstall weight="duotone" /></span>
         <div className="grow col" style={{ gap: 0 }}>
           <b>Installa RepUp sul telefono</b>
-          <span className="xsmall muted">Si apre a schermo intero dall'icona e funziona anche offline</span>
+          <span className="xsmall muted">{firstRun
+            ? "Fallo prima di iniziare: l'app sulla Home ha dati separati da Safari, così non dovrai rispondere due volte"
+            : "Si apre a schermo intero dall'icona e funziona anche offline"}</span>
         </div>
-        {compact && <button className="icon-btn sm" aria-label="Non ora" onClick={dismiss}><IClose /></button>}
+        {compact && !firstRun && <button className="icon-btn sm" aria-label="Non ora" onClick={dismiss}><IClose /></button>}
       </div>
 
       {platform === 'prompt' && (
@@ -45,7 +49,7 @@ export function InstallCard({ compact = false }: { compact?: boolean }) {
       {platform !== 'prompt' && open && (
         <ol className="install-steps small">
           {platform === 'ios-safari' && <>
-            <li>Tocca <b>Condividi</b> <IShareIOS className="accent-text" /> nella barra di Safari (su iOS 26 è nel menu <b>···</b> accanto all'indirizzo).</li>
+            <li>Tocca il pulsante <b>≡</b> (o <b>···</b>) accanto all'indirizzo, poi <b>Condividi</b> <IShareIOS className="accent-text" />. Nelle versioni precedenti di iOS, Condividi è direttamente nella barra in basso.</li>
             <li>Scorri l'elenco e scegli <b>Aggiungi alla schermata Home</b> <IAddHome className="accent-text" />. Se non lo vedi, tocca <b>Mostra altro</b> in fondo.</li>
             <li>Se compare, lascia attivo <b>Apri come app web</b>, poi tocca <b>Aggiungi</b>.</li>
           </>}
