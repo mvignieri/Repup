@@ -27,8 +27,8 @@ export async function startSession(workout: Workout | undefined, gymId: string |
     workoutId: workout?.id,
     gymId,
     startedAt: t,
-    // senza scheda si parte dalla scelta degli esercizi: la durata inizia solo con «Inizia allenamento»
-    pending: workout ? undefined : true,
+    // si parte sempre dalla preparazione (scelta o ritocco degli esercizi): la durata inizia solo con «Inizia allenamento»
+    pending: true,
     exercises: workout ? await buildSessionExercises(workout, profile?.weightStep ?? 2.5) : [],
     createdAt: t,
     updatedAt: t,

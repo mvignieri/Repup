@@ -148,7 +148,7 @@ export interface Session {
   gymId?: string;
   startedAt: number; // con pending: momento di creazione; diventa l'inizio vero quando si preme «Inizia»
   endedAt?: number; // undefined = in corso
-  /** Preparato ma non ancora iniziato (allenamento libero): si scelgono gli esercizi, la durata non corre. */
+  /** Preparato ma non ancora iniziato: si scelgono o ritoccano gli esercizi, la durata non corre. */
   pending?: boolean;
   exercises: SessionExercise[];
   rest?: RestState;
