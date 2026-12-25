@@ -7,8 +7,14 @@ import { useExercises, useProfile } from '../hooks';
 import { exerciseName } from '../lib/exercises';
 import { fmtDate, fmtDuration, fmtNum } from '../lib/format';
 import { doneSets, sessionVolume } from '../lib/progression';
-import { INote, IPlay, ITransition, RunTypeIcon } from '../components/icons';
+import { ILog, INote, IPlay, ITransition, IWod, PlaceIcon, RunTypeIcon, SPORT_TONE, SportIcon } from '../components/icons';
 import { startSession } from '../lib/session';
+import { RpePicker } from '../components/ActivityFields';
+import { wodItemText } from '../components/WodEditor';
+import { wodResultText } from '../components/SessionBlocks';
+import { sessionLoad, sessionSport } from '../lib/load';
+import { blockKind, wodSummary } from '../lib/runblock';
+import { activityTitle, derivedValues, fieldsSummary, sportLabel } from '../lib/sports';
 
 export default function SessionDetail() {
   const { id } = useParams();
@@ -21,6 +27,9 @@ export default function SessionDetail() {
   const runs = useLiveQuery(async () => (s ? db.runs.where('startedAt').aboveOrEqual(s.startedAt).filter((r) => r.sessionId === s.id).toArray() : []), [s?.id]);
   if (!s) return null;
   const trans = s.transitions ?? [];
+  const hasSets = s.exercises.some((e) => blockKind(e) === 'strength');
+  const load = sessionLoad(s);
+  const sport = sessionSport(s);
 
   const remove = async () => {
     if (!confirmAction('Eliminare questo allenamento dallo storico?')) return;
@@ -31,19 +40,49 @@ export default function SessionDetail() {
   return (
     <div className="page">
       <TopBar title={s.name} back />
-      <p className="small muted">{fmtDate(s.startedAt, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}{gym ? ` · ${gym.name}` : ''}</p>
+      <div className="row" style={{ gap: 10 }}>
+        <span className={`ico sm ${SPORT_TONE[sport]}`}><SportIcon sport={sport} weight="duotone" /></span>
+        <p className="small muted grow">
+          {sportLabel(sport)} · {fmtDate(s.startedAt, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+          {gym && <> · <PlaceIcon kind={gym.kind} /> {gym.name}</>}
+          {s.logged && <> · <ILog /> registrato</>}
+        </p>
+      </div>
       <div className="card">
         <div className="grid3">
           <Stat value={fmtDuration(((s.endedAt ?? s.startedAt) - s.startedAt) / 1000)} label="Durata" />
-          <Stat value={doneSets(s)} label="Serie" />
-          <Stat value={`${fmtNum(sessionVolume(s), 0)} kg`} label="Volume" />
+          {hasSets ? <Stat value={doneSets(s)} label="Serie" /> : <Stat value={s.rpe ? `${s.rpe}/10` : '–'} label="Fatica" />}
+          {load != null ? <Stat value={fmtNum(load, 0)} label="Carico" /> : <Stat value={hasSets ? `${fmtNum(sessionVolume(s), 0)} kg` : '–'} label={hasSets ? 'Volume' : 'Carico'} />}
         </div>
+        <RpePicker value={s.rpe} onChange={(rpe) => db.sessions.update(s.id, { rpe, updatedAt: Date.now() })} />
       </div>
       {trans.length > 0 && (
         <p className="small muted"><ITransition /> {trans.length} cambi esercizio · in media {fmtDuration(trans.reduce((a, t) => a + t.sec, 0) / trans.length)}</p>
       )}
       {s.note && <div className="card tight"><p style={{ whiteSpace: 'pre-wrap' }}><INote /> {s.note}</p></div>}
       {s.exercises.map((ex) => {
+        if (ex.activity) {
+          const a = ex.activity;
+          const sum = fieldsSummary(a.sport, a.fields);
+          const der = derivedValues(a.sport, a.fields, a.durationSec);
+          return (
+            <div key={ex.uid} className="card tight">
+              <div className="row"><span className={`ico sm ${SPORT_TONE[a.sport]}`}><SportIcon sport={a.sport} weight="duotone" /></span><b className="grow">{activityTitle(a.sport, a.fields)}</b>{a.durationSec ? <span className="small muted">{fmtDuration(a.durationSec)}</span> : null}</div>
+              {sum && <span className="small">{sum}</span>}
+              {der.length > 0 && <span className="small muted">{der.map((d) => `${d.label}: ${d.value}`).join(' · ')}</span>}
+              {!a.done && <span className="small faint">Non segnato come fatto</span>}
+            </div>
+          );
+        }
+        if (ex.wod) {
+          return (
+            <div key={ex.uid} className="card tight">
+              <div className="row"><span className="ico sm lime"><IWod weight="duotone" /></span><b className="grow">{ex.wod.name?.trim() || 'WOD'}</b><span className="tag">{wodSummary(ex.wod)}</span></div>
+              <span className="small muted">{ex.wod.items.map((it) => wodItemText(it, byId)).join(' · ')}</span>
+              <span className="small accent-text">{ex.wod.done ? wodResultText(ex.wod) : 'Non completato'}</span>
+            </div>
+          );
+        }
         if (ex.run) {
           const r = runs?.filter((x) => x.blockUid === ex.uid).at(-1);
           return (

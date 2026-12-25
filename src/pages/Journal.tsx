@@ -3,12 +3,14 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Calendar, type DayMarks } from '../components/Calendar';
 import { LineChart } from '../components/LineChart';
-import { confirmAction, Empty, NumInput, Segmented, Stat, TopBar, useToast } from '../components/ui';
+import { confirmAction, Empty, NumInput, ProfileButton, Segmented, Stat, TopBar, useToast } from '../components/ui';
 import { db, now, uid } from '../db/db';
 import type { Note } from '../db/types';
 import { useLocalStorage, useProfile } from '../hooks';
 import { itemsSummary } from '../lib/runblock';
-import { IChevron, IClose, INote, IRun, IWeight, IWorkout } from '../components/icons';
+import { IChevron, IClose, IHistory, ILog, INote, IRun, IWeight, SPORT_TONE, SportIcon } from '../components/icons';
+import { sessionLoad, sessionSport } from '../lib/load';
+import { useSearchParams } from 'react-router-dom';
 import { bmi, bmiLabel, fmtDate, fmtDuration, fmtNum, isoOf, todayISO } from '../lib/format';
 
 type Tab = 'cal' | 'weight' | 'notes';
@@ -48,7 +50,9 @@ function NoteCard({ n, showDate }: { n: Note; showDate?: boolean }) {
 }
 
 export default function Journal() {
-  const [tab, setTab] = useLocalStorage<Tab>('journalTab', 'cal');
+  const [stored, setTab] = useLocalStorage<Tab>('journalTab', 'cal');
+  const [params] = useSearchParams();
+  const tab = (params.get('tab') as Tab | null) ?? stored;
   const [month, setMonth] = useState(new Date());
   const [day, setDay] = useState(todayISO());
   const [adding, setAdding] = useState(false);
@@ -74,7 +78,7 @@ export default function Journal() {
   }, [sessions, runs, notes, weights]);
 
   const daySessions = sessions?.filter((s) => s.endedAt && isoOf(s.startedAt) === day) ?? [];
-  const dayRuns = runs?.filter((r) => r.endedAt && isoOf(r.startedAt) === day) ?? [];
+  const dayRuns = runs?.filter((r) => r.endedAt && !r.sessionId && isoOf(r.startedAt) === day) ?? [];
   const dayNotes = notes?.filter((n) => n.date === day) ?? [];
   const dayWeight = weights?.find((w) => w.date === day);
 
@@ -93,19 +97,27 @@ export default function Journal() {
 
   return (
     <div className="page">
-      <TopBar title="Diario" />
+      <TopBar title="Diario" right={<ProfileButton name={profile?.name} />} />
       <Segmented<Tab> value={tab} options={[['cal', 'Calendario'], ['weight', 'Peso'], ['notes', 'Note']]} onChange={setTab} />
 
       {tab === 'cal' && (
         <>
+          <Link className="list-item" to="/history"><IHistory className="accent-text" /> <span className="grow">Tutti gli allenamenti</span><IChevron className="chev" /></Link>
           <div className="card"><Calendar month={month} onMonth={setMonth} selected={day} onSelect={(d) => { setDay(d); setAdding(false); }} marks={marks} /></div>
           <div className="section-title"><h2>{fmtDate(day, { weekday: 'long', day: 'numeric', month: 'long' })}</h2></div>
-          {daySessions.map((s) => (
-            <Link key={s.id} to={`/history/${s.id}`} className="card tight" style={{ color: 'inherit' }}>
-              <div className="row between"><b><IWorkout className="accent-text" /> {s.name}</b><IChevron className="chev faint" /></div>
-              <span className="xsmall muted">{fmtDuration(((s.endedAt ?? s.startedAt) - s.startedAt) / 1000)} · {itemsSummary(s.exercises)}</span>
-            </Link>
-          ))}
+          {daySessions.map((s) => {
+            const sp = sessionSport(s);
+            const load = sessionLoad(s);
+            return (
+              <Link key={s.id} to={`/history/${s.id}`} className="card tight" style={{ color: 'inherit' }}>
+                <div className="row between"><b><span className={`ico-inline ${SPORT_TONE[sp]}`}><SportIcon sport={sp} weight="duotone" /></span> {s.name}</b><IChevron className="chev faint" /></div>
+                <span className="xsmall muted">{fmtDuration(((s.endedAt ?? s.startedAt) - s.startedAt) / 1000)}{s.exercises.length ? ` · ${itemsSummary(s.exercises)}` : ''}{load != null ? ` · carico ${fmtNum(load, 0)}` : ''}</span>
+              </Link>
+            );
+          })}
+          {!daySessions.length && !dayRuns.length && day <= todayISO() && (
+            <Link className="btn" to={`/log?date=${day}`}><ILog /> Registra un allenamento in questo giorno</Link>
+          )}
           {dayRuns.map((r) => (
             <div key={r.id} className="card tight">
               <b><IRun style={{ color: 'var(--fast)' }} /> {r.name}</b>

@@ -119,6 +119,15 @@ export async function buildSessionExercises(workout: Workout, step: number): Pro
       out.push({ uid: newId(), exerciseId: we.exerciseId, tracking: 'duration', restSec: 0, note: we.note, sets: [], run: { presetId: we.run.presetId, preset } });
       continue;
     }
+    if (we.activity) {
+      out.push({ uid: newId(), exerciseId: we.exerciseId, tracking: 'duration', restSec: 0, note: we.note, sets: [], activity: { sport: we.activity.sport, plannedMin: we.activity.plannedMin } });
+      continue;
+    }
+    if (we.wod) {
+      const { format, minutes, rounds, name, items } = we.wod;
+      out.push({ uid: newId(), exerciseId: we.exerciseId, tracking: 'reps', restSec: 0, note: we.note, sets: [], wod: { format, minutes, rounds, name, items: items.map((i) => ({ ...i })) } });
+      continue;
+    }
     const last = await lastPerformance(we.exerciseId);
     const suggested = suggestSets(we.sets, we.tracking, last, step);
     out.push({

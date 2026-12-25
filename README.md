@@ -1,8 +1,9 @@
 # RepUp
 
-PWA per l'allenamento in palestra: palestre con piano settimanale, schede (serie, ripetizioni, peso, recupero con timer),
-progressione automatica dei carichi, oltre 1000 esercizi, fartlek all'aperto o su tapis roulant, diario con peso corporeo e note.
-Funziona offline, i dati restano sul dispositivo.
+PWA per organizzare e registrare ogni allenamento: palestra, corsa, sport di squadra e di racchetta, nuoto, ciclismo, WOD.
+Piano settimanale con più sessioni al giorno e luoghi, schede a blocchi (esercizi, intervalli, WOD con timer AMRAP/EMOM/For Time,
+sport con campi dedicati), registrazione a posteriori, carico settimanale (minuti × fatica), oltre 1000 esercizi, diario con peso e note.
+Funziona offline; con un account i dati si sincronizzano.
 
 ```bash
 npm install

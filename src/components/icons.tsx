@@ -3,8 +3,12 @@
  * Per cambiare un'icona o l'intero set si modifica solo questo file.
  * Stili: "bold" di default (impostato in main.tsx), "fill" per lo stato attivo, "duotone" per le icone decorative grandi.
  */
-import { Lightning, PersonSimpleRun, type IconProps } from '@phosphor-icons/react';
-import type { RunPreset } from '../db/types';
+import {
+  Barbell, Basketball, Boat, BoxingGlove, DotsThreeCircle, Flame, House, Lightning, MapPin, Medal, Path, PersonSimpleBike,
+  PersonSimpleRun, PersonSimpleSwim, PersonSimpleTaiChi, PersonSimpleWalk, Racquet, SoccerBall, TennisBall, Tree, Volleyball, Waves,
+  type Icon, type IconProps,
+} from '@phosphor-icons/react';
+import type { PlaceKind, RunPreset, SportId } from '../db/types';
 
 export {
   House as IHome,
@@ -58,9 +62,45 @@ export {
   DownloadSimple as IDownload,
   UploadSimple as IUpload,
   Trash as ITrash,
+  CalendarDots as IPlan,
+  ChartLineUp as IProgress,
+  NotePencil as ILog,
+  Pulse as ILoad,
+  Lock as ILock,
+  PencilSimple as IEdit,
+  Flame as IWod,
 } from '@phosphor-icons/react';
 
-/** Icona del tipo di corsa: fulmine per il fartlek, corridore per la corsa continua. */
-export function RunTypeIcon({ preset, ...props }: { preset: Pick<RunPreset, 'type'> } & IconProps) {
-  return preset.type === 'steady' ? <PersonSimpleRun {...props} /> : <Lightning {...props} />;
+/** Icona del tipo di intervalli: fulmine per il fartlek, corridore / bici / barca per il continuo. */
+export function RunTypeIcon({ preset, ...props }: { preset: Pick<RunPreset, 'type' | 'activity'> } & IconProps) {
+  if (preset.type !== 'steady') return <Lightning {...props} />;
+  if (preset.activity === 'bike') return <PersonSimpleBike {...props} />;
+  if (preset.activity === 'row') return <Boat {...props} />;
+  return <PersonSimpleRun {...props} />;
+}
+
+const SPORT_ICON: Record<SportId, Icon> = {
+  gym: Barbell, run: PersonSimpleRun, crossfit: Flame, hyrox: Medal, football: SoccerBall, basketball: Basketball,
+  volleyball: Volleyball, tennis: TennisBall, padel: Racquet, cycling: PersonSimpleBike, swimming: PersonSimpleSwim,
+  martial: BoxingGlove, mobility: PersonSimpleTaiChi, walk: PersonSimpleWalk, other: DotsThreeCircle,
+};
+export function SportIcon({ sport, ...props }: { sport: SportId } & IconProps) {
+  const C = SPORT_ICON[sport] ?? DotsThreeCircle;
+  return <C {...props} />;
+}
+
+/** Colore di ogni gruppo di sport, coerente in tutta l'app (classi .ico.<colore>). */
+export const SPORT_TONE: Record<SportId, 'lime' | 'orange' | 'blue' | 'violet'> = {
+  gym: 'lime', crossfit: 'lime', hyrox: 'lime', martial: 'lime',
+  run: 'orange', cycling: 'orange', walk: 'orange', swimming: 'blue',
+  football: 'violet', basketball: 'violet', volleyball: 'violet', tennis: 'blue', padel: 'blue',
+  mobility: 'blue', other: 'violet',
+};
+
+const PLACE_ICON: Record<PlaceKind, Icon> = {
+  gym: Barbell, home: House, park: Tree, field: SoccerBall, court: Basketball, pool: Waves, road: Path, track: PersonSimpleRun, other: MapPin,
+};
+export function PlaceIcon({ kind, ...props }: { kind?: PlaceKind } & IconProps) {
+  const C = PLACE_ICON[kind ?? 'gym'] ?? MapPin;
+  return <C {...props} />;
 }

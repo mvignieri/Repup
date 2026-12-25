@@ -1,20 +1,23 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Route, Routes, useLocation } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { TabBar } from './components/TabBar';
 import { db } from './db/db';
 import { useProfile } from './hooks';
 import Home from './pages/Home';
 import Onboarding from './pages/Onboarding';
-import Gyms from './pages/Gyms';
-import GymEdit from './pages/GymEdit';
-import Workouts from './pages/Workouts';
+import Places from './pages/Gyms';
+import PlaceEdit from './pages/GymEdit';
+import Plan from './pages/Plan';
+import Progress from './pages/Progress';
+import LogActivity from './pages/LogActivity';
+import { profileMigration } from './lib/plan';
 import WorkoutEdit from './pages/WorkoutEdit';
 import Exercises from './pages/Exercises';
 import ExerciseDetail from './pages/ExerciseDetail';
 import CustomExerciseEdit from './pages/CustomExerciseEdit';
 import SessionPlayer from './pages/SessionPlayer';
-import Run from './pages/Run';
 import RunEdit from './pages/RunEdit';
 import RunPlayer from './pages/RunPlayer';
 import Journal from './pages/Journal';
@@ -48,8 +51,24 @@ function UpdateBanner() {
   );
 }
 
+/**
+ * Alla prima apertura della 0.4: il piano settimanale passa dalle palestre al profilo e si scelgono
+ * gli sport in base ai dati presenti. Idempotente: non fa nulla se il profilo ha già piano e sport.
+ */
+function useMigration() {
+  const profile = useLiveQuery(() => db.profile.get('me'), []);
+  useEffect(() => {
+    if (!profile || (profile.plan !== undefined && profile.sports !== undefined)) return;
+    void (async () => {
+      const patch = profileMigration(profile, await db.gyms.toArray(), (await db.runPresets.count()) + (await db.runs.count()) > 0);
+      if (patch) await db.profile.update('me', { ...patch, updatedAt: Date.now() });
+    })();
+  }, [profile]);
+}
+
 export default function App() {
   useProfile(); // sincronizza le preferenze audio
+  useMigration();
   const profile = useLiveQuery(async () => (await db.profile.get('me')) ?? null, []);
   const { pathname } = useLocation();
 
@@ -63,22 +82,27 @@ export default function App() {
       <div key={pathname} className="route">
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/gyms" element={<Gyms />} />
-        <Route path="/gyms/:id" element={<GymEdit />} />
-        <Route path="/workouts" element={<Workouts />} />
+        <Route path="/plan" element={<Plan />} />
+        <Route path="/progress" element={<Progress />} />
+        <Route path="/log" element={<LogActivity />} />
+        <Route path="/places" element={<Places />} />
+        <Route path="/places/:id" element={<PlaceEdit />} />
+        <Route path="/gyms" element={<Navigate to="/places" replace />} />
+        <Route path="/workouts" element={<Navigate to="/plan?tab=workouts" replace />} />
         <Route path="/workouts/:id" element={<WorkoutEdit />} />
         <Route path="/exercises" element={<Exercises />} />
         <Route path="/exercises/custom/:id" element={<CustomExerciseEdit />} />
         <Route path="/exercises/:id" element={<ExerciseDetail />} />
         <Route path="/session" element={<SessionPlayer />} />
-        <Route path="/run" element={<Run />} />
+        <Route path="/run" element={<Navigate to="/plan?tab=intervals" replace />} />
         <Route path="/run/play" element={<RunPlayer />} />
         <Route path="/run/:id" element={<RunEdit />} />
         <Route path="/journal" element={<Journal />} />
         <Route path="/history" element={<History />} />
         <Route path="/history/:id" element={<SessionDetail />} />
-        <Route path="/more" element={<More />} />
-        <Route path="/profile" element={<ProfileEdit />} />
+        <Route path="/profile" element={<More />} />
+        <Route path="/profile/edit" element={<ProfileEdit />} />
+        <Route path="/more" element={<Navigate to="/profile" replace />} />
         <Route path="/import" element={<ImportShared />} />
         <Route path="*" element={<Home />} />
       </Routes>

@@ -3,22 +3,32 @@ import { Link } from 'react-router-dom';
 import { Empty, TopBar } from '../components/ui';
 import { db } from '../db/db';
 import { fmtDate, fmtDuration, fmtNum } from '../lib/format';
-import { IChevron, IHistory, IRun, IWorkout } from '../components/icons';
+import { IChevron, IHistory, SPORT_TONE, SportIcon } from '../components/icons';
 import { doneSets, sessionVolume } from '../lib/progression';
+import type { SportId } from '../db/types';
+import { sessionLoad, sessionSport } from '../lib/load';
+import { itemsSummary } from '../lib/runblock';
 
-type Item = { kind: 'w'; id: string; at: number; title: string; sub: string } | { kind: 'r'; id: string; at: number; title: string; sub: string };
+type Item = { kind: 'w' | 'r'; id: string; at: number; title: string; sub: string; sport: SportId };
 
 export default function History() {
   const items = useLiveQuery(async () => {
     const [sessions, runs, gyms] = await Promise.all([db.sessions.toArray(), db.runs.toArray(), db.gyms.toArray()]);
     const gymName = new Map(gyms.map((g) => [g.id, g.name]));
     const list: Item[] = [
-      ...sessions.filter((s) => s.endedAt).map((s) => ({
-        kind: 'w' as const, id: s.id, at: s.startedAt, title: s.name,
-        sub: `${fmtDuration((s.endedAt! - s.startedAt) / 1000)} · ${doneSets(s)} serie · ${fmtNum(sessionVolume(s), 0)} kg${s.gymId && gymName.get(s.gymId) ? ` · ${gymName.get(s.gymId)}` : ''}`,
-      })),
-      ...runs.filter((r) => r.endedAt).map((r) => ({
-        kind: 'r' as const, id: r.id, at: r.startedAt, title: r.name,
+      ...sessions.filter((s) => s.endedAt).map((s) => {
+        const load = sessionLoad(s);
+        const sets = doneSets(s);
+        const parts = [
+          fmtDuration((s.endedAt! - s.startedAt) / 1000),
+          sets ? `${sets} serie · ${fmtNum(sessionVolume(s), 0)} kg` : s.exercises.length ? itemsSummary(s.exercises) : null,
+          load != null ? `carico ${fmtNum(load, 0)}` : null,
+          s.gymId ? gymName.get(s.gymId) : null,
+        ];
+        return { kind: 'w' as const, id: s.id, at: s.startedAt, title: s.name, sport: sessionSport(s), sub: parts.filter(Boolean).join(' · ') };
+      }),
+      ...runs.filter((r) => r.endedAt && !r.sessionId).map((r) => ({
+        kind: 'r' as const, id: r.id, at: r.startedAt, title: r.name, sport: 'run' as const,
         sub: `${fmtDuration(r.elapsedSec ?? 0)} · ${r.mode === 'treadmill' ? 'tapis roulant' : 'all\'aperto'} · ${r.completed ? 'completata' : 'interrotta'}`,
       })),
     ];
@@ -42,7 +52,7 @@ export default function History() {
             {list.map((i) => {
               const inner = (
                 <>
-                  <div className={`thumb placeholder ico ${i.kind === 'w' ? 'lime' : 'orange'}`} style={{ width: 40, height: 40 }}>{i.kind === 'w' ? <IWorkout weight="duotone" /> : <IRun weight="duotone" />}</div>
+                  <div className={`thumb placeholder ico ${SPORT_TONE[i.sport]}`} style={{ width: 40, height: 40 }}><SportIcon sport={i.sport} weight="duotone" /></div>
                   <div className="grow">
                     <div style={{ fontWeight: 600 }}>{i.title}</div>
                     <div className="xsmall faint">{fmtDate(i.at, { weekday: 'short', day: 'numeric', month: 'short' })} · {i.sub}</div>

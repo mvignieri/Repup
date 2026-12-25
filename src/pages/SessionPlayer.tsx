@@ -6,10 +6,13 @@ import { ExerciseThumb } from '../components/ExerciseThumb';
 import { Confetti } from '../components/Confetti';
 import { RestTimer } from '../components/RestTimer';
 import { SessionRunCard } from '../components/SessionRunCard';
+import { activityElapsed, SessionActivityCard, SessionWodCard } from '../components/SessionBlocks';
+import { PlaceSelect, RpePicker, SportGrid } from '../components/ActivityFields';
+import { sessionLoad } from '../lib/load';
 import { TransitionBar } from '../components/TransitionBar';
 import { confirmAction, DurationInput, Empty, NumInput, Sheet, Stat, TopBar } from '../components/ui';
 import { db, now, uid } from '../db/db';
-import type { Exercise, RestState, RunSession, Session, SessionExercise, SetLog } from '../db/types';
+import type { Exercise, RestState, RunSession, Session, SessionExercise, SetLog, SportId } from '../db/types';
 import { useExercises, useNow, useProfile } from '../hooks';
 import { unlockAudio } from '../lib/audio';
 import { feedback } from '../lib/feedback';
@@ -18,7 +21,7 @@ import { fmtClock, fmtDuration, fmtKg, fmtNum } from '../lib/format';
 import { doneSets, e1rm, exerciseHistory, lastPerformance, recordsOf, sessionVolume } from '../lib/progression';
 import { activeSession, startRun } from '../lib/session';
 import { generateFartlek } from '../lib/fartlek';
-import { resolvePreset, runTypeLabel } from '../lib/runblock';
+import { blockDone, blockKind, blockTitle, makeActivityItem, progressOf, resolvePreset } from '../lib/runblock';
 import { useWakeLock } from '../lib/wakelock';
 import { ICheck, IClose, IConfetti, IIncrease, IMinus, INote, IPlay, IPlus, IRest, IRun, ITransition, ITrophy } from '../components/icons';
 import { defaultSets } from './WorkoutEdit';
@@ -45,6 +48,8 @@ export default function SessionPlayer() {
   const [s, setS] = useState<Session | null | undefined>(undefined);
   const [last, setLast] = useState<Record<string, SessionExercise | undefined>>({});
   const [picker, setPicker] = useState(false);
+  const [sportPicker, setSportPicker] = useState(false);
+  const [allSports, setAllSports] = useState(false);
   const [summary, setSummary] = useState<{ prs: Pr[] } | null>(null);
   const [pop, setPop] = useState<string>(); // ultima spunta, per animare solo quella
   const tick = useNow(1000, !!s && !s.pending && !summary);
@@ -95,7 +100,7 @@ export default function SessionPlayer() {
     return (
       <div className="page no-tabs">
         <TopBar title="Allenamento" back="/" />
-        <Empty icon={<IRest weight="duotone" />} title="Nessun allenamento in corso"><Link className="btn primary" to="/workouts">Scegli una scheda</Link></Empty>
+        <Empty icon={<IRest weight="duotone" />} title="Nessun allenamento in corso"><Link className="btn primary" to="/plan?tab=workouts">Scegli una scheda</Link></Empty>
       </div>
     );
   }
@@ -128,9 +133,9 @@ export default function SessionPlayer() {
       } else {
         // esercizio finito → niente recupero, parte il cronometro del cambio esercizio
         rest = undefined;
-        const nextEx = exercises.find((e, k) => k > exIdx && (e.run ? !runs?.get(e.uid)?.endedAt : e.sets.some((x) => !x.done)));
+        const nextEx = exercises.find((e, k) => k > exIdx && !blockDone(e, runs));
         if (nextEx) {
-          const label = nextEx.run ? `${runTypeLabel(nextEx.run.preset)} "${nextEx.run.preset.name}"` : describeSet(byId.get(nextEx.exerciseId), nextEx.sets.find((x) => !x.done), nextEx.tracking);
+          const label = blockKind(nextEx) !== 'strength' ? blockTitle(nextEx) : describeSet(byId.get(nextEx.exerciseId), nextEx.sets.find((x) => !x.done), nextEx.tracking);
           transition = { startedAt: Date.now(), fromUid: ex.uid, toUid: nextEx.uid, label };
         }
       }
@@ -162,6 +167,19 @@ export default function SessionPlayer() {
     nav('/run/play');
   };
 
+  /** Aggiorna un blocco; `starts` = il blocco ha avviato un cronometro, quindi parte anche l'allenamento. */
+  const updateBlock = (exUid: string, patch: Partial<SessionExercise>, starts?: boolean) => {
+    const base = starts ? began(s) : s;
+    const next = { ...base, exercises: base.exercises.map((e) => (e.uid === exUid ? { ...e, ...patch } : e)) };
+    // un blocco iniziato chiude il cambio esercizio in corso
+    save(starts && next.transition ? { ...next, ...closeTransition(next, exUid) } : next);
+  };
+  const removeBlock = (ex: SessionExercise) => confirmAction(`Rimuovere "${blockTitle(ex)}" da questo allenamento?`) && save({ ...s, exercises: s.exercises.filter((x) => x.uid !== ex.uid) });
+  const addSport = (sport: SportId) => {
+    save({ ...s, exercises: [...s.exercises, { ...makeActivityItem(sport), sets: [] }] });
+    setSportPicker(false);
+  };
+
   const addExercises = (ids: string[]) => {
     const restSec = profile?.defaultRestSec ?? 90;
     const added: SessionExercise[] = ids.map((id) => {
@@ -173,11 +191,13 @@ export default function SessionPlayer() {
   };
 
   const finish = async () => {
-    const total = s.exercises.reduce((n, e) => n + e.sets.length, 0);
-    const done = doneSets(s);
-    if (done === 0 && !confirmAction('Non hai completato nessuna serie. Vuoi annullare l\'allenamento?')) return;
-    if (done === 0) { await db.sessions.delete(s.id); nav('/', { replace: true }); return; }
-    if (done < total && !confirmAction(`Hai completato ${done} serie su ${total}. Terminare l'allenamento?`)) return;
+    const { done, total } = progressOf(s, runs);
+    const anyTime = s.exercises.some((e) => (e.activity && activityElapsed(e.activity) > 0) || e.wod?.startedAt);
+    if (done === 0 && !anyTime) {
+      if (!confirmAction('Non hai completato nulla. Vuoi annullare l\'allenamento?')) return;
+      await db.sessions.delete(s.id); nav('/', { replace: true }); return;
+    }
+    if (done < total && !confirmAction(`Hai completato ${done} su ${total}. Terminare l'allenamento?`)) return;
 
     // record personali: confronto con lo storico precedente (questa sessione non è ancora conclusa)
     const prs: Pr[] = [];
@@ -195,7 +215,10 @@ export default function SessionPlayer() {
       else if (ex.tracking === 'weight_reps' && bestE > (rec.bestE1rm ?? 0) + 0.01) prs.push({ exerciseId: ex.exerciseId, text: `${name}: nuovo massimale stimato ${fmtKg(Math.round(bestE * 10) / 10)}` });
       else if (ex.tracking === 'reps' && maxR > (rec.maxReps ?? 0)) prs.push({ exerciseId: ex.exerciseId, text: `${name}: ${maxR} ripetizioni, nuovo record` });
     }
-    save({ ...s, endedAt: now(), rest: undefined, transition: undefined });
+    const t = now();
+    // ferma i cronometri ancora in corso: il tempo fatto finora resta nel blocco
+    const exercises = s.exercises.map((e) => (e.activity?.timerStartedAt ? { ...e, activity: { ...e.activity, durationSec: Math.round(activityElapsed(e.activity, t)), timerStartedAt: undefined } } : e));
+    save({ ...s, exercises, endedAt: t, rest: undefined, transition: undefined });
     if (prs.length) feedback.personalRecord(); else feedback.workoutDone();
     setSummary({ prs });
   };
@@ -205,7 +228,7 @@ export default function SessionPlayer() {
     const w = await db.workouts.get(s.workoutId);
     if (!w) return;
     const exercises = w.exercises.map((we) => {
-      if (we.run) return we;
+      if (we.run || we.activity || we.wod) return we;
       const se = s.exercises.find((x) => x.exerciseId === we.exerciseId);
       if (!se) return we;
       return { ...we, sets: se.sets.map((x) => ({ reps: x.reps, weight: x.weight, durationSec: x.durationSec, warmup: x.warmup })) };
@@ -223,8 +246,10 @@ export default function SessionPlayer() {
   const elapsed = s.pending ? 0 : Math.floor(((s.endedAt ?? tick) - s.startedAt) / 1000);
   const runItems = s.exercises.filter((e) => e.run);
   const runsDone = runItems.filter((e) => runs?.get(e.uid)?.endedAt).length;
-  const total = s.exercises.reduce((n, e) => n + e.sets.length, 0) + runItems.length;
-  const done = doneSets(s) + runsDone;
+  const { done, total } = progressOf(s, runs);
+  const onlySets = s.exercises.every((e) => blockKind(e) === 'strength');
+  const hasSets = s.exercises.some((e) => blockKind(e) === 'strength');
+  const load = sessionLoad(s);
   const trans = s.transitions ?? [];
   const avgTrans = trans.length ? trans.reduce((a, t) => a + t.sec, 0) / trans.length : 0;
 
@@ -236,9 +261,10 @@ export default function SessionPlayer() {
           <span className="eyebrow">Prepara l'allenamento</span>
           <p className="small muted">
             {s.exercises.length
-              ? <>Aggiungi o togli esercizi e imposta serie e carichi. La durata parte quando premi <b>Inizia</b>.</>
+              ? <>Controlla i blocchi, imposta serie e carichi. La durata parte quando premi <b>Inizia</b> (o quando avvii un cronometro).</>
               : <>Scegli gli esercizi che vuoi fare oggi. La durata parte solo quando premi <b>Inizia</b>.</>}
           </p>
+          <PlaceSelect value={s.gymId} onChange={(gymId) => save({ ...s, gymId })} />
           {s.exercises.length
             ? <button className="btn primary block lg" onClick={begin}><IPlay weight="fill" /> Inizia allenamento</button>
             : <button className="btn primary block lg" onClick={() => setPicker(true)}><IPlus /> Scegli gli esercizi</button>}
@@ -247,14 +273,20 @@ export default function SessionPlayer() {
       <div className="card tight">
         <div className="grid3">
           <Stat value={<span className="tnum">{fmtClock(elapsed)}</span>} label="Durata" />
-          <Stat value={`${done}/${total}`} label={runItems.length ? 'Completati' : 'Serie'} />
-          <Stat value={`${fmtNum(sessionVolume(s) / 1000, 2)} t`} label="Volume" />
+          <Stat value={`${done}/${total}`} label={onlySets ? 'Serie' : 'Completati'} />
+          {hasSets ? <Stat value={`${fmtNum(sessionVolume(s) / 1000, 2)} t`} label="Volume" /> : <Stat value={`${s.exercises.length}`} label="Blocchi" />}
         </div>
         <div className="progress"><div style={{ width: `${total ? (done / total) * 100 : 0}%` }} /></div>
       </div>
       )}
 
       {s.exercises.map((ex, i) => {
+        if (ex.activity) {
+          return <SessionActivityCard key={ex.uid} ex={ex} onChange={(activity, starts) => updateBlock(ex.uid, { activity }, starts)} onRemove={() => removeBlock(ex)} />;
+        }
+        if (ex.wod) {
+          return <SessionWodCard key={ex.uid} ex={ex} byId={byId} onChange={(wod, starts) => updateBlock(ex.uid, { wod }, starts)} onRemove={() => removeBlock(ex)} />;
+        }
         if (ex.run) {
           return <SessionRunCard key={ex.uid} ex={ex} run={runs?.get(ex.uid)} onStart={() => void startRunBlock(ex)}
             onRemove={() => confirmAction(`Rimuovere "${ex.run!.preset.name}" da questo allenamento?`) && save({ ...s, exercises: s.exercises.filter((x) => x.uid !== ex.uid) })} />;
@@ -313,7 +345,12 @@ export default function SessionPlayer() {
         );
       })}
 
-      {(!s.pending || s.exercises.length > 0) && <button className="btn block lg" onClick={() => setPicker(true)}><IPlus /> Aggiungi esercizio</button>}
+      {(!s.pending || s.exercises.length > 0) && (
+        <div className="grid2">
+          <button className="btn lg" onClick={() => setPicker(true)}><IPlus /> Esercizio</button>
+          <button className="btn lg" onClick={() => setSportPicker(true)}><IPlus /> Sport</button>
+        </div>
+      )}
       {s.pending && s.exercises.length > 0 && <button className="btn primary block lg" onClick={begin}><IPlay weight="fill" /> Inizia allenamento</button>}
       <textarea className="input" placeholder="Note sull'allenamento (come ti sei sentito, dolori, ecc.)" value={s.note ?? ''} onChange={(e) => save({ ...s, note: e.target.value || undefined })} />
       <button className="btn danger block" onClick={discard}>Annulla allenamento</button>
@@ -323,6 +360,11 @@ export default function SessionPlayer() {
         <TransitionBar t={s.transition} onStart={() => endTransition()} onDismiss={() => save({ ...s, transition: undefined })} />
       )}
       {picker && <ExercisePicker onClose={() => setPicker(false)} onPick={addExercises} />}
+      {sportPicker && (
+        <Sheet title="Aggiungi sport" onClose={() => setSportPicker(false)}>
+          <SportGrid onPick={addSport} includeGym={false} showAll={allSports} onShowAll={() => setAllSports(true)} />
+        </Sheet>
+      )}
 
       {summary && <Confetti count={summary.prs.length ? 180 : 90} />}
       {summary && (
@@ -330,9 +372,11 @@ export default function SessionPlayer() {
           footer={<button className="btn primary block lg" onClick={() => nav(`/history/${s.id}`, { replace: true })}>Fatto</button>}>
           <div className="grid3">
             <Stat value={fmtDuration(elapsed)} label="Durata" />
-            <Stat value={doneSets(s)} label="Serie" />
-            <Stat value={`${fmtNum(sessionVolume(s), 0)} kg`} label="Volume" />
+            {hasSets ? <Stat value={doneSets(s)} label="Serie" /> : <Stat value={`${done}/${total}`} label="Completati" />}
+            {load != null ? <Stat value={fmtNum(load, 0)} label="Carico" /> : hasSets ? <Stat value={`${fmtNum(sessionVolume(s), 0)} kg`} label="Volume" /> : <Stat value="–" label="Carico" />}
           </div>
+          <RpePicker value={s.rpe} onChange={(rpe) => save({ ...s, rpe })} />
+          {!s.rpe && <p className="xsmall faint">Indica la fatica per calcolare il carico (minuti × fatica) e confrontare allenamenti diversi.</p>}
           {summary.prs.length > 0 && (
             <div className="card tight accent">
               <h3><ITrophy weight="fill" style={{ color: 'var(--warn)' }} /> Record personali</h3>

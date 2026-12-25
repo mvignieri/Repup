@@ -1,5 +1,5 @@
 import { db, now, uid } from '../db/db';
-import type { Profile, RunPreset, RunSession, Session, Workout } from '../db/types';
+import type { Profile, RunPreset, RunSession, Session, SessionExercise, SportId, Workout } from '../db/types';
 import { unlockAudio } from './audio';
 import { generateFartlek } from './fartlek';
 import { buildSessionExercises } from './progression';
@@ -13,7 +13,13 @@ export async function activeRun(): Promise<RunSession | undefined> {
 }
 
 /** Avvia una sessione di pesi (da scheda o libera). Restituisce l'id oppure null se l'utente annulla. */
-export async function startSession(workout: Workout | undefined, gymId: string | undefined, profile?: Profile): Promise<string | null> {
+/**
+ * Crea un allenamento in preparazione (la durata parte con «Inizia»).
+ * - da una scheda: blocchi copiati con i carichi suggeriti
+ * - libero: vuoto, si scelgono gli esercizi
+ * - `opts.items`: blocchi già pronti (es. una sessione di calcio dal programma, un intervallo singolo)
+ */
+export async function startSession(workout: Workout | undefined, gymId: string | undefined, profile?: Profile, opts?: { items?: SessionExercise[]; name?: string; sport?: SportId }): Promise<string | null> {
   unlockAudio();
   const cur = await activeSession();
   if (cur) {
@@ -23,13 +29,14 @@ export async function startSession(workout: Workout | undefined, gymId: string |
   const t = now();
   const s: Session = {
     id: uid(),
-    name: workout?.name ?? 'Allenamento libero',
+    name: opts?.name ?? workout?.name ?? 'Allenamento libero',
+    sport: opts?.sport,
     workoutId: workout?.id,
     gymId,
     startedAt: t,
     // si parte sempre dalla preparazione (scelta o ritocco degli esercizi): la durata inizia solo con «Inizia allenamento»
     pending: true,
-    exercises: workout ? await buildSessionExercises(workout, profile?.weightStep ?? 2.5) : [],
+    exercises: opts?.items ?? (workout ? await buildSessionExercises(workout, profile?.weightStep ?? 2.5) : []),
     createdAt: t,
     updatedAt: t,
   };
@@ -65,9 +72,11 @@ export async function finishRun(r: RunSession, completed: boolean) {
 }
 
 /** Stima della durata di una scheda (lavoro ~40 s a serie + recuperi; corse: durata del preset). */
-export function estimateWorkoutSec(w: Workout): number {
+export function estimateWorkoutSec(w: Pick<Workout, 'exercises'>): number {
   return w.exercises.reduce((sum, e) => {
     if (e.run) return sum + e.run.preset.totalMin * 60 + 60;
+    if (e.activity) return sum + (e.activity.plannedMin ?? 60) * 60;
+    if (e.wod) return sum + ((e.wod.minutes ?? 15) * 60) + 120;
     const work = e.sets.reduce((a, s) => a + (s.durationSec ?? 40), 0);
     return sum + work + Math.max(0, e.sets.length - 1) * e.restSec + 60;
   }, 0);

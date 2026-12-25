@@ -10,16 +10,16 @@ import { Sheet } from './ui';
 export function RunPicker({ onClose, onPick, onCreate }: { onClose: () => void; onPick: (p: RunPreset) => void; onCreate: (type: RunType) => void }) {
   const presets = useLiveQuery(() => db.runPresets.orderBy('name').toArray(), []);
   return (
-    <Sheet title="Aggiungi corsa" onClose={onClose}>
+    <Sheet title="Aggiungi intervalli" onClose={onClose}>
       <div className="grid2">
         <button className="choice" onClick={() => onCreate('fartlek')}>
           <span className="ico orange"><IFartlek weight="duotone" /></span><b>Nuovo fartlek</b><span className="xsmall muted">Fasi veloci e lente casuali</span>
         </button>
         <button className="choice" onClick={() => onCreate('steady')}>
-          <span className="ico violet"><IRun weight="duotone" /></span><b>Corsa continua</b><span className="xsmall muted">Ritmo costante per un tempo fisso</span>
+          <span className="ico violet"><IRun weight="duotone" /></span><b>Continuo</b><span className="xsmall muted">Ritmo costante per un tempo fisso</span>
         </button>
       </div>
-      {!!presets?.length && <h3 className="section-label">Le tue corse</h3>}
+      {!!presets?.length && <h3 className="section-label">I tuoi intervalli</h3>}
       <div className="list">
         {presets?.map((p) => (
           <button key={p.id} className="list-item" onClick={() => onPick(p)}>

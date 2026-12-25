@@ -1,29 +1,43 @@
+import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { IHome, IJournal, IProfile, IRun, IWorkout } from './icons';
+import { IHome, IJournal, IPlan, IPlus, IProgress } from './icons';
+import { QuickAdd } from './QuickAdd';
 
-const TABS = [
+const LEFT = [
   { to: '/', label: 'Oggi', icon: IHome, end: true },
-  { to: '/workouts', label: 'Schede', icon: IWorkout },
-  { to: '/run', label: 'Corsa', icon: IRun },
+  { to: '/plan', label: 'Piano', icon: IPlan },
+];
+const RIGHT = [
   { to: '/journal', label: 'Diario', icon: IJournal },
-  { to: '/more', label: 'Profilo', icon: IProfile },
+  { to: '/progress', label: 'Progressi', icon: IProgress },
 ];
 
-export function TabBar() {
+function Tab({ to, label, icon: Icon, end }: (typeof LEFT)[number]) {
   return (
-    <div className="tabbar">
-      <nav>
-        {TABS.map(({ to, label, icon: Icon, end }) => (
-          <NavLink key={to} to={to} end={end} className={({ isActive }) => (isActive ? 'active' : '')}>
-            {({ isActive }) => (
-              <>
-                <Icon weight={isActive ? 'fill' : 'regular'} />
-                <span>{label}</span>
-              </>
-            )}
-          </NavLink>
-        ))}
-      </nav>
-    </div>
+    <NavLink to={to} end={end} className={({ isActive }) => (isActive ? 'active' : '')}>
+      {({ isActive }) => (
+        <>
+          <Icon weight={isActive ? 'fill' : 'regular'} />
+          <span>{label}</span>
+        </>
+      )}
+    </NavLink>
+  );
+}
+
+/** Oggi · Piano · ＋ · Diario · Progressi. Il profilo si apre dall'avatar in alto a destra. */
+export function TabBar() {
+  const [add, setAdd] = useState(false);
+  return (
+    <>
+      <div className="tabbar">
+        <nav>
+          {LEFT.map((t) => <Tab key={t.to} {...t} />)}
+          <button className="tab-add" aria-label="Nuovo allenamento" onClick={() => setAdd(true)}><IPlus weight="bold" /></button>
+          {RIGHT.map((t) => <Tab key={t.to} {...t} />)}
+        </nav>
+      </div>
+      {add && <QuickAdd onClose={() => setAdd(false)} />}
+    </>
   );
 }

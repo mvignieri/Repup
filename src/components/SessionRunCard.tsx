@@ -26,7 +26,7 @@ export function SessionRunCard({ ex, run, onStart, onRemove }: { ex: SessionExer
         </p>
       )}
       {live && <button className="btn primary block" onClick={() => nav('/run/play')}><IRun weight="fill" /> Corsa in corso · Riprendi</button>}
-      {!live && <button className={`btn block ${done ? '' : 'primary'}`} onClick={onStart}>{done ? <><IRepeat /> Ripeti</> : <><IPlay weight="fill" /> Avvia {p.type === 'steady' ? 'corsa' : 'fartlek'}</>}</button>}
+      {!live && <button className={`btn block ${done ? '' : 'primary'}`} onClick={onStart}>{done ? <><IRepeat /> Ripeti</> : <><IPlay weight="fill" /> Avvia {runTypeLabel(p).toLowerCase()}</>}</button>}
     </div>
   );
 }

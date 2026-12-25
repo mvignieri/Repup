@@ -4,12 +4,14 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Timeline } from '../components/Timeline';
 import { confirmAction, DurationInput, Segmented, Stat, TopBar, UnitInput, useToast } from '../components/ui';
 import { db, now, uid } from '../db/db';
-import type { PhaseRange, RunMode, RunPreset, RunType } from '../db/types';
-import { useLocalStorage } from '../hooks';
+import type { IntervalActivity, PhaseRange, RunMode, RunPreset, RunType } from '../db/types';
+import { useProfile } from '../hooks';
 import { estimatedKm, generateFartlek, PHASE_LABEL, summarize } from '../lib/fartlek';
 import { fmtDuration, fmtNum } from '../lib/format';
-import { startRun } from '../lib/session';
-import { IDice, IFartlek, IOutdoor, IPlay, IRun, ITreadmill, IWarning } from '../components/icons';
+import { machineLabel, runTypeLabel } from '../lib/runblock';
+import { startInterval } from '../lib/start';
+import { IDice, IFartlek, IOutdoor, IPlay, IRun, ITreadmill, IWarning, SportIcon } from '../components/icons';
+import { Boat } from '@phosphor-icons/react';
 import { shareLink, shareOrCopy } from '../lib/share';
 
 export function newPreset(type: RunType = 'fartlek'): RunPreset {
@@ -71,7 +73,7 @@ export default function RunEdit() {
   const isNew = id === 'new';
   const nav = useNavigate();
   const toast = useToast();
-  const [gymId] = useLocalStorage<string | null>('currentGym', null);
+  const profile = useProfile();
   const existing = useLiveQuery(() => (isNew ? undefined : db.runPresets.get(id!)), [id]);
   const [p, setP] = useState<RunPreset | null>(null);
   const [seed, setSeed] = useState(() => Date.now());
@@ -92,35 +94,41 @@ export default function RunEdit() {
   const km = estimatedKm(phases);
   const treadmill = p.mode === 'treadmill';
   const steady = p.type === 'steady';
+  const activity = p.activity ?? 'run';
+  const setActivity = (a: IntervalActivity) => setP({ ...p, activity: a, mode: a === 'row' ? 'free' : p.mode });
 
   const save = async (silent = false) => {
-    await db.runPresets.put({ ...p, name: p.name.trim() || 'Fartlek', updatedAt: now() });
-    if (!silent) { toast('Fartlek salvato'); if (fromGym) nav(-1); else nav('/run', { replace: true }); }
+    await db.runPresets.put({ ...p, name: p.name.trim() || runTypeLabel(p), updatedAt: now() });
+    if (!silent) { toast('Intervalli salvati'); if (fromGym) nav(-1); else nav('/plan?tab=intervals', { replace: true }); }
   };
+  /** Avvia come allenamento (in preparazione): la durata parte con «Avvia» sul blocco. */
   const start = async () => {
     await save(true);
-    if (await startRun(p, gymId ?? undefined, seed, phases)) nav('/run/play');
+    if (await startInterval(p, profile)) nav('/session');
   };
   const remove = async () => {
     if (!confirmAction(`Eliminare "${p.name}"?`)) return;
     await db.runPresets.delete(p.id);
-    for (const g of await db.gyms.toArray()) {
-      if (g.schedule.some((s) => s.refId === p.id)) await db.gyms.update(g.id, { schedule: g.schedule.filter((s) => s.refId !== p.id) });
-    }
-    nav('/run', { replace: true });
+    const me = await db.profile.get('me');
+    if (me?.plan?.some((e) => e.refId === p.id)) await db.profile.update('me', { plan: me.plan.filter((e) => e.refId !== p.id), updatedAt: now() });
+    nav('/plan?tab=intervals', { replace: true });
   };
   const share = async () => {
     const url = await shareLink({ v: 1, type: 'run', from: (await db.profile.get('me'))?.name, preset: p });
-    if ((await shareOrCopy(`${steady ? 'Corsa' : 'Fartlek'} "${p.name}"`, url)) === 'copied') toast('Link copiato negli appunti');
+    if ((await shareOrCopy(`${runTypeLabel(p)} "${p.name}"`, url)) === 'copied') toast('Link copiato negli appunti');
   };
 
   return (
     <div className="page">
-      <TopBar title={isNew ? (steady ? 'Nuova corsa' : 'Nuovo fartlek') : p.name} back={fromGym ? true : '/run'} right={<button className="btn sm" onClick={() => save()}>Salva</button>} />
+      <TopBar title={isNew ? (steady ? 'Nuovo continuo' : 'Nuovo fartlek') : p.name} back={fromGym ? true : '/plan?tab=intervals'} right={<button className="btn sm" onClick={() => save()}>Salva</button>} />
       <div className="card">
         <label className="field">Nome<input className="input" value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} /></label>
-        <Segmented<RunType> value={p.type ?? 'fartlek'} options={[['fartlek', <><IFartlek /> Fartlek</>], ['steady', <><IRun /> Corsa continua</>]]} onChange={(type) => setP({ ...p, type })} />
-        <Segmented<RunMode> value={p.mode} options={[['free', <><IOutdoor /> All'aperto</>], ['treadmill', <><ITreadmill /> Tapis roulant</>]]} onChange={(mode) => setP({ ...p, mode })} />
+        <Segmented<IntervalActivity> value={activity} options={[['run', <><IRun /> Corsa</>], ['bike', <><SportIcon sport="cycling" /> Bici</>], ['row', <><Boat /> Vogatore</>]]} onChange={setActivity} />
+        <Segmented<RunType> value={p.type ?? 'fartlek'} options={[['fartlek', <><IFartlek /> Fartlek</>], ['steady', <><IRun /> Continuo</>]]} onChange={(type) => setP({ ...p, type })} />
+        {activity !== 'row' && (
+          <Segmented<RunMode> value={p.mode} options={[['free', <><IOutdoor /> {activity === 'bike' ? 'Strada' : 'All\'aperto'}</>], ['treadmill', <><ITreadmill /> {machineLabel(activity)}</>]]} onChange={(mode) => setP({ ...p, mode })} />
+        )}
+        {activity === 'row' && <p className="hint">Al vogatore le fasi sono guidate da tempo e intensità percepita: niente velocità.</p>}
         <div className="grid3">
           <div className="field"><span>Totale</span><UnitInput unit="min" value={p.totalMin} onChange={(v) => setP({ ...p, totalMin: v ?? 0 })} /></div>
           <div className="field"><span>Riscaldam.</span><UnitInput unit="min" value={p.warmupMin} onChange={(v) => setP({ ...p, warmupMin: v ?? 0 })} /></div>
@@ -128,13 +136,13 @@ export default function RunEdit() {
         </div>
         <p className="hint">Riscaldamento e defaticamento sono a ritmo lento e sono compresi nel tempo totale. Metti 0 per non usarli.</p>
         {steady && treadmill && (
-          <div className="field"><span>Velocità della corsa</span><UnitInput unit="km/h" value={p.steadySpeed} step={0.1} onChange={(v) => setP({ ...p, steadySpeed: v })} /></div>
+          <div className="field"><span>Velocità</span><UnitInput unit="km/h" value={p.steadySpeed} step={0.1} onChange={(v) => setP({ ...p, steadySpeed: v })} /></div>
         )}
       </div>
 
       {!steady && <RangeEditor title={<><IFartlek weight="fill" /> Fase veloce</>} color="var(--fast)" range={p.fast} treadmill={treadmill} onChange={(fast) => setP({ ...p, fast })} />}
       {(!steady || (treadmill && p.warmupMin + p.cooldownMin > 0)) && (steady
-        ? <div className="card tight"><p className="small muted">Riscaldamento e defaticamento sul tapis roulant usano la velocità minima della fase lenta.</p>
+        ? <div className="card tight"><p className="small muted">Riscaldamento e defaticamento al chiuso usano la velocità minima della fase lenta.</p>
             <div className="field"><span>Velocità riscaldamento / defaticamento</span><UnitInput unit="km/h" value={p.slow.speedMin} step={0.1} onChange={(v) => setP({ ...p, slow: { ...p.slow, speedMin: v } })} /></div></div>
         : <RangeEditor title={<><IRun /> Fase lenta</>} color="var(--slow)" range={p.slow} treadmill={treadmill} onChange={(slow) => setP({ ...p, slow })} />)}
       {treadmill && !steady && (
@@ -175,7 +183,7 @@ export default function RunEdit() {
         </div>
       )}
 
-      <button className="btn primary block lg" disabled={errors.length > 0} onClick={start}><IPlay weight="fill" /> Inizia questa corsa</button>
+      <button className="btn primary block lg" disabled={errors.length > 0} onClick={start}><IPlay weight="fill" /> Inizia</button>
       <div className="row">
         <button className="btn grow" onClick={share}>Condividi</button>
         {!isNew && <button className="btn danger grow" onClick={remove}>Elimina</button>}

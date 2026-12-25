@@ -102,7 +102,7 @@ export default function RunPlayer() {
         </div>
         {finished.sessionId
           ? <button className="btn primary block lg" onClick={() => nav('/session', { replace: true })}>Torna all'allenamento <IChevron /></button>
-          : <button className="btn primary block lg" onClick={() => nav('/run', { replace: true })}>Fatto</button>}
+          : <button className="btn primary block lg" onClick={() => nav('/', { replace: true })}>Fatto</button>}
       </div>
     );
   }
@@ -111,7 +111,7 @@ export default function RunPlayer() {
     return (
       <div className="page no-tabs">
         <TopBar title="Corsa" back="/run" />
-        <Empty icon={<IRun weight="duotone" />} title="Nessuna corsa in corso"><Link className="btn primary" to="/run">Scegli un fartlek</Link></Empty>
+        <Empty icon={<IRun weight="duotone" />} title="Nessuna corsa in corso"><Link className="btn primary" to="/plan?tab=intervals">Scegli un intervallo</Link></Empty>
       </div>
     );
   }
@@ -146,7 +146,7 @@ export default function RunPlayer() {
   return (
     <div className={`run-screen ${phase.kind}`}>
       <div className="row between">
-        <button className="icon-btn" aria-label="Esci" onClick={() => nav(r.sessionId ? '/session' : '/run')}><IBack /></button>
+        <button className="icon-btn" aria-label="Esci" onClick={() => nav(r.sessionId ? '/session' : '/')}><IBack /></button>
         <span className="small muted">{r.name} · fase {pos.index + 1}/{r.phases.length}</span>
         <button className="icon-btn" aria-label="Termina" onClick={stop}><IStop weight="fill" /></button>
       </div>

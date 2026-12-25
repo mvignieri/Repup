@@ -4,17 +4,20 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ExercisePicker } from '../components/ExercisePicker';
 import { ExerciseThumb } from '../components/ExerciseThumb';
 import { RunPicker } from '../components/RunPicker';
-import { confirmAction, DurationInput, NumInput, RestPicker, TopBar, useToast } from '../components/ui';
+import { SportGrid } from '../components/ActivityFields';
+import { WodEditor } from '../components/WodEditor';
+import { confirmAction, DurationInput, NumInput, RestPicker, Sheet, TopBar, UnitInput, useToast } from '../components/ui';
 import { db, now, uid } from '../db/db';
-import type { CustomExercise, PlannedSet, RunPreset, RunType, Tracking, Workout, WorkoutExercise } from '../db/types';
+import type { CustomExercise, PlannedSet, RunPreset, RunType, SportId, Tracking, Workout, WorkoutExercise } from '../db/types';
 import { useExercises, useLocalStorage, useProfile } from '../hooks';
 import { exerciseName } from '../lib/exercises';
 import { fmtDuration } from '../lib/format';
 import { TRACKING } from '../lib/i18n';
 import { estimateWorkoutSec, startSession } from '../lib/session';
+import { sportDef } from '../lib/sports';
 import { shareLink, shareOrCopy } from '../lib/share';
-import { itemsSummary, makeRunItem, runModeLabel, runTypeLabel } from '../lib/runblock';
-import { IClose, IDown, IMinus, IPlay, IRun, IShare, IUp, IWorkout, RunTypeIcon } from '../components/icons';
+import { itemsSummary, makeActivityItem, makeRunItem, makeWodItem, runModeLabel, runTypeLabel, wodSummary } from '../lib/runblock';
+import { IClose, IDown, IMinus, IPlay, IRun, IShare, IUp, IWod, IWorkout, RunTypeIcon, SPORT_TONE, SportIcon } from '../components/icons';
 import { newPreset } from './RunEdit';
 
 export function defaultSets(tracking: Tracking): PlannedSet[] {
@@ -35,6 +38,8 @@ export default function WorkoutEdit() {
   const [w, setW] = useState<Workout | null>(null);
   const [picker, setPicker] = useState(false);
   const [runPicker, setRunPicker] = useState(false);
+  const [sportPicker, setSportPicker] = useState(false);
+  const [allSports, setAllSports] = useState(false);
   // preset aggiornati, per mostrare i valori correnti dei blocchi di corsa
   const presets = useLiveQuery(async () => new Map((await db.runPresets.toArray()).map((p) => [p.id, p] as const)), []);
   const dirty = useRef(false);
@@ -79,6 +84,21 @@ export default function WorkoutEdit() {
     setRunPicker(false);
   };
 
+  const addActivity = (sport: SportId) => {
+    update({ ...w, exercises: [...w.exercises, makeActivityItem(sport, 60)] });
+    setSportPicker(false);
+  };
+  const addWod = () => update({ ...w, exercises: [...w.exercises, makeWodItem('amrap')] });
+
+  /** Pulsanti comuni ai blocchi: sposta su/giù e rimuovi. */
+  const tools = (i: number, uidEx: string) => (
+    <>
+      <button className="icon-btn sm" aria-label="Su" disabled={i === 0} onClick={() => move(i, -1)}><IUp /></button>
+      <button className="icon-btn sm" aria-label="Giù" disabled={i === w.exercises.length - 1} onClick={() => move(i, 1)}><IDown /></button>
+      <button className="icon-btn sm" aria-label="Rimuovi" onClick={() => update({ ...w, exercises: w.exercises.filter((x) => x.uid !== uidEx) })}><IClose /></button>
+    </>
+  );
+
   /** Crea un nuovo preset di corsa, lo aggiunge alla scheda e apre l'editor (al ritorno si torna qui). */
   const createRun = async (type: RunType) => {
     const p = newPreset(type);
@@ -93,7 +113,7 @@ export default function WorkoutEdit() {
 
   const share = async () => {
     await db.workouts.put({ ...w, updatedAt: now() });
-    const customIds = new Set(w.exercises.map((e) => e.exerciseId).filter((x) => x.startsWith('custom-')));
+    const customIds = new Set([...w.exercises.map((e) => e.exerciseId), ...w.exercises.flatMap((e) => e.wod?.items.map((i) => i.exerciseId ?? '') ?? [])].filter((x) => x.startsWith('custom-')));
     const customExercises = (await db.customExercises.bulkGet([...customIds])).filter(Boolean) as CustomExercise[];
     const runPresets = w.exercises.flatMap((e) => (e.run ? [presets?.get(e.run.presetId) ?? e.run.preset] : []));
     const url = await shareLink({ v: 1, type: 'workout', from: profile?.name, workout: w, customExercises, runPresets });
@@ -112,11 +132,9 @@ export default function WorkoutEdit() {
   const remove = async () => {
     if (!confirmAction(`Eliminare la scheda "${w.name}"?`)) return;
     await db.workouts.delete(w.id);
-    const gyms = await db.gyms.toArray();
-    for (const g of gyms) {
-      if (g.schedule.some((s) => s.refId === w.id)) await db.gyms.update(g.id, { schedule: g.schedule.filter((s) => s.refId !== w.id) });
-    }
-    nav('/workouts', { replace: true });
+    const me = await db.profile.get('me');
+    if (me?.plan?.some((e) => e.refId === w.id)) await db.profile.update('me', { plan: me.plan.filter((e) => e.refId !== w.id), updatedAt: now() });
+    nav('/plan?tab=workouts', { replace: true });
   };
 
   const start = async () => {
@@ -126,7 +144,7 @@ export default function WorkoutEdit() {
 
   return (
     <div className="page">
-      <TopBar title="Scheda" back="/workouts" right={<button className="icon-btn" aria-label="Condividi" onClick={share}><IShare /></button>} />
+      <TopBar title="Scheda" back="/plan?tab=workouts" right={<button className="icon-btn" aria-label="Condividi" onClick={share}><IShare /></button>} />
       <div className="card">
         <label className="field">Nome
           <input className="input" value={w.name} autoFocus={params.has('new')} onFocus={(e) => params.has('new') && e.currentTarget.select()} onChange={(e) => update({ ...w, name: e.target.value })} />
@@ -138,6 +156,32 @@ export default function WorkoutEdit() {
       </div>
 
       {w.exercises.map((ex, i) => {
+        if (ex.activity) {
+          const a = ex.activity;
+          return (
+            <div key={ex.uid} className="card block-card">
+              <div className="row">
+                <span className={`ico sm ${SPORT_TONE[a.sport]}`}><SportIcon sport={a.sport} weight="duotone" /></span>
+                <div className="grow"><div style={{ fontWeight: 700 }}>{sportDef(a.sport).label}</div><div className="xsmall muted">Sessione di sport · campi a fine allenamento</div></div>
+                {tools(i, ex.uid)}
+              </div>
+              <label className="field">Durata prevista<UnitInput unit="min" value={a.plannedMin} onChange={(plannedMin) => updateEx(ex.uid, { activity: { ...a, plannedMin } })} /></label>
+              <input className="input" placeholder="Nota (es. tecnica di tiro, ripetute in salita)" value={ex.note ?? ''} onChange={(ev) => updateEx(ex.uid, { note: ev.target.value || undefined })} />
+            </div>
+          );
+        }
+        if (ex.wod) {
+          return (
+            <div key={ex.uid} className="card block-card wod">
+              <div className="row">
+                <span className="ico sm lime"><IWod weight="duotone" /></span>
+                <div className="grow"><div style={{ fontWeight: 700 }}>WOD · {wodSummary(ex.wod)}</div><div className="xsmall muted">{ex.wod.items.length} movimenti</div></div>
+                {tools(i, ex.uid)}
+              </div>
+              <WodEditor wod={ex.wod} byId={byId} onChange={(wod) => updateEx(ex.uid, { wod })} />
+            </div>
+          );
+        }
         if (ex.run) {
           const p = presets?.get(ex.run.presetId) ?? ex.run.preset;
           return (
@@ -204,9 +248,12 @@ export default function WorkoutEdit() {
         );
       })}
 
+      <span className="section-label">Aggiungi un blocco</span>
       <div className="grid2">
         <button className="btn lg" onClick={() => setPicker(true)}><IWorkout /> Esercizi</button>
-        <button className="btn lg" onClick={() => setRunPicker(true)}><IRun /> Corsa / fartlek</button>
+        <button className="btn lg" onClick={() => setRunPicker(true)}><IRun /> Intervalli</button>
+        <button className="btn lg" onClick={addWod}><IWod /> WOD / circuito</button>
+        <button className="btn lg" onClick={() => setSportPicker(true)}><SportIcon sport="football" /> Sport</button>
       </div>
       {!!w.exercises.length && <button className="btn primary block lg" onClick={start}><IPlay weight="fill" /> Inizia allenamento</button>}
       <div className="row">
@@ -215,6 +262,12 @@ export default function WorkoutEdit() {
       </div>
 
       {picker && <ExercisePicker onClose={() => setPicker(false)} onPick={addExercises} available={gym?.equipment} />}
+      {sportPicker && (
+        <Sheet title="Aggiungi sport" onClose={() => setSportPicker(false)}>
+          <p className="small muted">Una sessione di sport nella scheda: in allenamento avrà il suo cronometro e i campi dello sport (minuti giocati, distanza…).</p>
+          <SportGrid onPick={addActivity} includeGym={false} showAll={allSports} onShowAll={() => setAllSports(true)} />
+        </Sheet>
+      )}
       {runPicker && <RunPicker onClose={() => setRunPicker(false)} onPick={addRun} onCreate={createRun} />}
     </div>
   );

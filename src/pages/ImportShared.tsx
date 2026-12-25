@@ -6,6 +6,9 @@ import { useExercises } from '../hooks';
 import { exerciseName } from '../lib/exercises';
 import { fmtDuration } from '../lib/format';
 import { IWarning, RunTypeIcon } from '../components/icons';
+import { IWod, SportIcon } from '../components/icons';
+import { sportLabel } from '../lib/sports';
+import { wodSummary } from '../lib/runblock';
 import { decodePayload, type SharePayload } from '../lib/share';
 
 export default function ImportShared() {
@@ -54,6 +57,8 @@ export default function ImportShared() {
           <div className="col">
             {p.workout.exercises.map((e) => {
               if (e.run) return <div key={e.uid} className="row between small"><span><RunTypeIcon preset={e.run.preset} /> {e.run.preset.name}</span><span className="faint">{fmtDuration(e.run.preset.totalMin * 60)}</span></div>;
+              if (e.activity) return <div key={e.uid} className="row between small"><span><SportIcon sport={e.activity.sport} /> {sportLabel(e.activity.sport)}</span><span className="faint">{e.activity.plannedMin ? `${e.activity.plannedMin} min` : ''}</span></div>;
+              if (e.wod) return <div key={e.uid} className="row between small"><span><IWod /> {e.wod.name || 'WOD'}</span><span className="faint">{wodSummary(e.wod)}</span></div>;
               const ex = byId.get(e.exerciseId) ?? p.customExercises.find((c) => c.id === e.exerciseId);
               return <div key={e.uid} className="row between small"><span>{exerciseName(ex)}</span><span className="faint">{e.sets.length} serie</span></div>;
             })}

@@ -9,9 +9,31 @@ import { useProfile } from '../hooks';
 import { age, fmtNum, todayISO } from '../lib/format';
 import { GOALS } from '../lib/profile';
 import { wipeLocal } from '../sync/engine';
-import { IChevron, IGym, IHistory, ILibrary, ISettings } from '../components/icons';
+import { IChevron, IGym, IHistory, ILibrary, ISettings, SportIcon } from '../components/icons';
+import type { SportId } from '../db/types';
+import { SPORTS } from '../lib/sports';
 import { InstallCard } from '../components/InstallCard';
 import { useSync } from '../sync/SyncProvider';
+
+/** Sport praticati: decidono cosa propongono ＋, il Piano e le schede. */
+function SportsCard({ sports }: { sports: SportId[] }) {
+  const toggle = (s: SportId) => {
+    const next = sports.includes(s) ? sports.filter((x) => x !== s) : [...sports, s];
+    void db.profile.update('me', { sports: SPORTS.filter((x) => next.includes(x.id)).map((x) => x.id), updatedAt: Date.now() });
+  };
+  return (
+    <div className="card">
+      <div className="row between"><h3>I tuoi sport</h3><span className="tag accent">{sports.length}</span></div>
+      <p className="small muted">Compaiono nel pulsante ＋, nel Piano e nelle schede. Gli altri restano disponibili da «Altri sport».</p>
+      <div className="chips">
+        {SPORTS.map((s) => {
+          const on = sports.includes(s.id);
+          return <button key={s.id} className={`chip ${on ? 'on' : 'off'}`} aria-pressed={on} onClick={() => toggle(s.id)}><SportIcon sport={s.id} weight={on ? 'fill' : 'regular'} /> {s.label}</button>;
+        })}
+      </div>
+    </div>
+  );
+}
 
 export default function More() {
   const profile = useProfile();
@@ -62,9 +84,9 @@ export default function More() {
   const a = age(profile?.birthDate);
   return (
     <div className="page">
-      <TopBar title="Profilo" />
+      <TopBar title="Profilo" back />
       {profile && (
-        <Link to="/profile" className="card" style={{ color: 'inherit' }}>
+        <Link to="/profile/edit" className="card" style={{ color: 'inherit' }}>
           <div className="row">
             <div className="thumb placeholder" style={{ width: 56, height: 56, borderRadius: 28, background: 'var(--accent)', color: 'var(--accent-ink)', fontWeight: 800 }}>
               {profile.name.slice(0, 1).toUpperCase()}
@@ -81,11 +103,13 @@ export default function More() {
         </Link>
       )}
 
+      {profile && <SportsCard sports={profile.sports ?? ['gym']} />}
+
       <div className="list">
-        <Link className="list-item" to="/gyms"><span className="ico lime sm"><IGym weight="duotone" /></span><span className="grow">Le mie palestre</span><IChevron className="chev" /></Link>
+        <Link className="list-item" to="/places"><span className="ico lime sm"><IGym weight="duotone" /></span><span className="grow">I miei luoghi</span><IChevron className="chev" /></Link>
         <Link className="list-item" to="/exercises"><span className="ico blue sm"><ILibrary weight="duotone" /></span><span className="grow">Libreria esercizi</span><IChevron className="chev" /></Link>
         <Link className="list-item" to="/history"><span className="ico violet sm"><IHistory weight="duotone" /></span><span className="grow">Storico ({(counts?.s ?? 0) + (counts?.r ?? 0)})</span><IChevron className="chev" /></Link>
-        <Link className="list-item" to="/profile"><span className="ico orange sm"><ISettings weight="duotone" /></span><span className="grow">Profilo e preferenze</span><IChevron className="chev" /></Link>
+        <Link className="list-item" to="/profile/edit"><span className="ico orange sm"><ISettings weight="duotone" /></span><span className="grow">Profilo e preferenze</span><IChevron className="chev" /></Link>
       </div>
 
       <AccountCard />

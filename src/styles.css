@@ -418,3 +418,89 @@ a.chip { color: var(--text-2); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
 }
+
+/* ==========================================================================
+   0.4 – multisport: barra con ＋, sport, campi, fatica, piano, progressi, blocchi
+   ========================================================================== */
+.chips.wrap { flex-wrap: wrap; overflow: visible; }
+.chip svg { vertical-align: -0.15em; }
+
+/* barra: pulsante centrale ＋ */
+.tabbar .tab-add { flex: none; align-self: center; width: 52px; height: 52px; margin: 0 4px; border-radius: 18px; border: 0; display: grid; place-items: center; background: var(--grad-accent); color: var(--accent-ink); font-size: 1.5rem; box-shadow: var(--glow-accent); cursor: pointer; transition: transform var(--dur-fast) var(--spring); }
+.tabbar .tab-add:active { transform: scale(0.9) rotate(90deg); }
+.tabbar .tab-add svg { width: 26px; height: 26px; }
+
+/* avatar piccolo in alto a destra = profilo */
+.avatar.sm { width: 36px; height: 36px; font-size: 0.95rem; box-shadow: none; color: var(--accent-ink); }
+.ico.sm.lime, .ico.sm.orange, .ico.sm.blue, .ico.sm.violet { display: grid; }
+.ico-inline { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; vertical-align: -0.35em; font-size: 0.95rem; }
+.ico-inline.lime { background: var(--accent-soft); color: var(--accent); }
+.ico-inline.orange { background: rgba(255, 107, 61, 0.16); color: var(--fast); }
+.ico-inline.blue { background: rgba(61, 180, 255, 0.16); color: var(--slow); }
+.ico-inline.violet { background: rgba(155, 123, 255, 0.18); color: var(--steady); }
+
+/* griglia sport */
+.sport-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.sport-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 76px; padding: 10px 6px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 0.78rem; font-weight: 750; text-align: center; cursor: pointer; transition: transform var(--dur-fast) var(--spring), border-color var(--dur), background var(--dur); }
+.sport-tile svg { font-size: 1.6rem; color: var(--text-2); }
+.sport-tile:active { transform: scale(0.94); }
+.sport-tile.on { border-color: var(--accent); background: var(--accent-soft); }
+.sport-tile.on svg { color: var(--accent); }
+
+/* campi dello sport */
+.fields-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fields-grid .field.wide { grid-column: 1 / -1; }
+.field.derived { padding: 10px 12px; border-radius: var(--radius-m); background: var(--surface-2); border: 1px dashed var(--border-strong); }
+.field.derived b { font-size: 1.05rem; color: var(--text); }
+
+/* fatica percepita 1–10: colore da calmo a intenso */
+.rpe { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+.rpe-dot { aspect-ratio: 1; min-height: 30px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text-2); font-weight: 800; font-size: 0.85rem; cursor: pointer; padding: 0; transition: transform var(--dur-fast) var(--spring), background var(--dur); }
+.rpe-dot:active { transform: scale(0.9); }
+.rpe-dot.on { color: #0c1003; border-color: transparent; transform: scale(1.08); background: color-mix(in oklab, var(--ok) calc(100% - (var(--i) - 1) * 11%), var(--danger)); }
+
+/* piano settimanale */
+.day-card { gap: 8px; }
+.day-card.today { border-color: rgba(200, 255, 46, 0.3); }
+.plan-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px; border-radius: var(--radius-m); background: var(--surface-2); border: 1px solid var(--border); color: inherit; text-align: left; cursor: pointer; transition: transform var(--dur-fast) var(--spring); }
+.plan-row:active { transform: scale(0.98); }
+.plan-row .chev { color: var(--text-3); }
+
+/* Oggi: elementi in programma */
+.today-item { display: flex; flex-direction: column; gap: 12px; }
+.today-item + .today-item { padding-top: 14px; border-top: 1px solid var(--border); }
+.today-item.done { opacity: 0.75; }
+.today-item .hero-icon { width: 48px; height: 48px; font-size: 1.5rem; border-radius: 15px; }
+.hero-icon.lime { color: var(--accent); }
+.hero-icon.orange { color: var(--fast); }
+.hero-icon.blue { color: var(--slow); }
+.hero-icon.violet { color: var(--steady); }
+.list-item.selected { background: var(--accent-soft); }
+.quick-log { border-radius: var(--radius-m); background: var(--surface-2); border: 1px solid var(--border); margin-bottom: 6px; }
+
+/* Progressi */
+.sport-row { display: flex; align-items: center; gap: 12px; }
+.meter { height: 6px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+.meter > div { height: 100%; border-radius: 99px; background: var(--grad-accent); transition: width var(--dur-slow) var(--spring-soft); }
+.barchart { display: flex; flex-direction: column; gap: 6px; }
+.barchart .bar { fill: var(--chart); transition: fill var(--dur); }
+.barchart .bar.sel { fill: var(--accent); }
+.barchart .bar-grid { stroke: var(--border); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.barchart .bar-axis { stroke: var(--border-strong); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.barchart .bar-label { fill: var(--text-3); font-size: 11px; font-weight: 700; }
+.barchart .bar-label.sel { fill: var(--text); }
+
+/* blocchi della sessione: sport e WOD */
+.block-card { gap: 12px; }
+.block-card.is-live { border-color: rgba(200, 255, 46, 0.35); box-shadow: 0 0 0 3px var(--accent-soft); }
+.block-card.is-done { background: linear-gradient(180deg, rgba(200, 255, 46, 0.06), transparent), var(--surface); }
+.block-clock { display: flex; align-items: baseline; justify-content: center; gap: 10px; padding: 6px 0; flex-wrap: wrap; }
+.big-clock { font-family: var(--font-display); font-size: 2.6rem; font-weight: 900; letter-spacing: -0.02em; color: var(--text); }
+.big-clock.live { color: var(--accent); }
+.wod-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.wod-list li { padding: 8px 12px; border-radius: var(--radius-sm); background: var(--surface-2); font-weight: 650; font-size: 0.92rem; transition: background var(--dur); }
+.wod-list li.current { background: var(--accent-soft); color: var(--accent); }
+.wod-row { display: grid; grid-template-columns: 1fr 64px 62px 62px 32px; gap: 6px; align-items: center; }
+.wod-row .input { padding: 9px 8px; min-width: 0; }
+.wod-row .wod-name { font-weight: 650; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 380px) { .wod-row { grid-template-columns: 1fr 56px 58px 56px 30px; gap: 4px; } }

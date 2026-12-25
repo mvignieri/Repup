@@ -17,8 +17,8 @@ describe('blocchi di corsa nelle schede', () => {
 
   it('riassume esercizi e corse', () => {
     const ex = { uid: 'a', exerciseId: 'x', tracking: 'reps' as const, restSec: 60, sets: [{ reps: 10 }] };
-    expect(itemsSummary([ex, ex, makeRunItem(preset)])).toBe('2 esercizi · 1 corsa');
-    expect(itemsSummary([makeRunItem(preset)])).toBe('1 corsa');
+    expect(itemsSummary([ex, ex, makeRunItem(preset)])).toBe('2 esercizi · intervalli');
+    expect(itemsSummary([makeRunItem(preset)])).toBe('intervalli');
     expect(itemsSummary([])).toBe('0 esercizi');
   });
 

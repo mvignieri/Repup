@@ -2,31 +2,29 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router-dom';
 import { Empty, TopBar } from '../components/ui';
 import { db } from '../db/db';
-import { IChevron, IGym } from '../components/icons';
-import { WEEKDAYS_SHORT } from '../lib/i18n';
+import { IChevron, IGym, PlaceIcon } from '../components/icons';
+import { placeKindLabel } from '../lib/sports';
 
-export default function Gyms() {
-  const gyms = useLiveQuery(() => db.gyms.orderBy('name').toArray(), []);
+/** I miei luoghi: palestre, campi, piscine, parchi… Il luogo è facoltativo in ogni allenamento. */
+export default function Places() {
+  const places = useLiveQuery(() => db.gyms.orderBy('name').toArray(), []);
   return (
     <div className="page">
-      <TopBar title="Le mie palestre" back right={<Link className="btn primary sm" to="/gyms/new">+ Nuova</Link>} />
-      {gyms?.length === 0 && (
-        <Empty icon={<IGym weight="duotone" />} title="Nessuna palestra">
-          <p className="small">Aggiungi le palestre dove ti alleni e per ognuna scegli giorni e schede.</p>
-          <Link className="btn primary" to="/gyms/new">Aggiungi palestra</Link>
+      <TopBar title="I miei luoghi" back right={<Link className="btn primary sm" to="/places/new">+ Nuovo</Link>} />
+      <p className="small muted">Dove ti alleni: palestra, campo, piscina, parco, casa. Puoi indicarli nel Piano e in ogni allenamento; per palestra e casa scegli anche l'attrezzatura disponibile.</p>
+      {places?.length === 0 && (
+        <Empty icon={<IGym weight="duotone" />} title="Nessun luogo">
+          <Link className="btn primary" to="/places/new">Aggiungi un luogo</Link>
         </Empty>
       )}
-      {!!gyms?.length && (
+      {!!places?.length && (
         <div className="list">
-          {gyms.map((g) => (
-            <Link key={g.id} className="list-item" to={`/gyms/${g.id}`}>
-              <div className="thumb placeholder ico lime" style={{ width: 44, height: 44 }}><IGym weight="duotone" /></div>
+          {places.map((g) => (
+            <Link key={g.id} className="list-item" to={`/places/${g.id}`}>
+              <div className="thumb placeholder ico lime" style={{ width: 44, height: 44 }}><PlaceIcon kind={g.kind} weight="duotone" /></div>
               <div className="grow">
                 <div style={{ fontWeight: 650 }}>{g.name}</div>
-                <div className="xsmall faint">
-                  {g.schedule.length ? [...g.schedule].sort((a, b) => a.weekday - b.weekday).map((s) => WEEKDAYS_SHORT[s.weekday]).join(' · ') : 'Nessun giorno pianificato'}
-                  {g.location ? ` — ${g.location}` : ''}
-                </div>
+                <div className="xsmall faint">{placeKindLabel(g.kind)}{g.location ? ` · ${g.location}` : ''}</div>
               </div>
               <IChevron className="chev" />
             </Link>

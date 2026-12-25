@@ -1,7 +1,7 @@
 # RepUp – Manuale
 
-> Web app progressiva (PWA) per l'allenamento in palestra e la corsa a intervalli (fartlek).
-> Versione 0.3.4 · dicembre 2026
+> Web app progressiva (PWA) per organizzare e registrare ogni allenamento: palestra, corsa, sport, WOD.
+> Versione 0.4.0 · dicembre 2026
 
 Indice
 
@@ -22,11 +22,27 @@ Indice
 
 ## 1. Cos'è e cosa fa
 
-RepUp è un'app per organizzare e registrare gli allenamenti, ispirata a Fitbod. È una **PWA**: si apre dal browser, si
+RepUp è un'app per organizzare e registrare gli allenamenti di chi fa più di uno sport: il calciatore che va in palestra due volte a settimana, chi fa CrossFit o Hyrox e intanto nuota e pedala. È una **PWA**: si apre dal browser, si
 installa sulla schermata Home come un'app nativa, funziona **offline** e **non richiede l'Apple Developer Program**.
 
 | Area | Funzioni |
 |---|---|
+| **Onboarding** | Nome, sesso, data di nascita, **sport praticati** (scelta multipla), altezza, peso, obiettivo ed esperienza. L'obiettivo imposta il recupero predefinito. |
+| **Oggi** | Cosa c'è in programma oggi (anche più sessioni: palestra al mattino, calcio la sera), con *Inizia* o *Registra*. Settimana, allenamenti, tempo e carico. |
+| **Piano** | Settimana dell'utente: per ogni giorno una o più sessioni (scheda, sport o intervalli) con ora e luogo facoltativi. Qui stanno anche l'elenco delle schede e degli intervalli. |
+| **＋** | Registra un allenamento già fatto, oppure inizia subito: palestra libera, uno dei tuoi sport, una scheda, degli intervalli. |
+| **Schede** | Sequenza di blocchi: **esercizi** a serie, **intervalli** (corsa, bici, vogatore), **WOD / circuito** (AMRAP, EMOM, For Time, round) e **sport** (calcio, nuoto…). Salvataggio automatico. |
+| **Allenamento** | Serie con recupero e cambio esercizio; cronometro per gli sport; timer dedicato per i WOD con risultato; corse a intervalli. Alla fine: riepilogo, record e **fatica (1–10)**. |
+| **Sport** | Palestra, CrossFit, Hyrox, corsa, ciclismo, nuoto, camminata, calcio, basket, pallavolo, tennis, padel, arti marziali, mobilità, altro. Ognuno ha i suoi campi (gol e assist, km e dislivello, vasca e metri, set e punteggio…) e valori calcolati (velocità media, passo). |
+| **Luoghi** | Palestra, casa, parco, campo, palazzetto, piscina, strada, pista. Solo palestra e casa hanno l'attrezzatura, che filtra gli esercizi. |
+| **Progressi** | Carico settimanale (minuti × fatica) su 8 settimane e confronto con le 4 precedenti, tempo per sport, ultimi 30 giorni, record di carico, peso corporeo. Per ogni esercizio: grafici e storico. |
+| **Diario** | Calendario con allenamenti, corse, note e pesate; da un giorno vuoto puoi registrare un allenamento. Peso con BMI e note ricercabili. Lo storico completo è in *Tutti gli allenamenti*. |
+| **Esercizi** | Oltre 1000 esercizi con immagini, muscoli e istruzioni. Ricerca in italiano o inglese, filtri, esercizi personalizzati. |
+| **Condivisione** | Schede (con tutti i tipi di blocco) e intervalli si condividono con un link. |
+| **Account e sincronizzazione** | Accesso con Google o codice via email, sincronizzazione tra dispositivi; funziona anche offline e senza account. |
+| **Backup** | Esportazione e importazione di tutti i dati in JSON. |
+
+---|---|
 | **Onboarding** | Al primo avvio chiede nome, sesso, data di nascita, altezza, peso, obiettivo ed esperienza. L'obiettivo imposta il recupero predefinito. |
 | **Palestre** | Più palestre. Per ognuna: piano settimanale (quali giorni, quale scheda o corsa) e attrezzatura disponibile, usata per filtrare gli esercizi. |
 | **Schede** | Elenco di esercizi e, se vuoi, di corse (fartlek o corsa continua) nell'ordine che preferisci. Per ogni esercizio: tipo di registrazione, serie, ripetizioni, peso o durata, recupero (con scelte rapide), note. Le serie si possono segnare come riscaldamento. Salvataggio automatico. |
@@ -120,16 +136,51 @@ resta sospesa per giorni e altrimenti non se ne accorgerebbe. Il numero di versi
 
 ### Primo avvio
 
-Quattro schermate: benvenuto → chi sei → misure → obiettivo ed esperienza. Il peso inserito diventa la prima pesata del
+Cinque schermate: benvenuto → chi sei → **che sport pratichi** → misure → obiettivo ed esperienza. Gli sport scelti
+compaiono nel pulsante ＋, nel Piano e nelle schede; si cambiano da *Profilo → I miei sport*. Il peso inserito diventa la prima pesata del
 diario. L'obiettivo imposta il recupero predefinito (forza 3′, massa 1′30″, dimagrimento 1′, resistenza 45″). Tutto si
 cambia poi da *Profilo → Profilo e preferenze*.
 
+### Navigazione
+
+**Oggi · Piano · ＋ · Diario · Progressi.** Il profilo si apre toccando l'avatar in alto a destra.
+
 ### Flusso consigliato
 
-1. **Schede → + Nuova:** dai un nome, *+ Aggiungi esercizi* (selezione multipla), imposta serie, ripetizioni, peso e recupero.
-2. **Profilo → Le mie palestre → + Nuova:** nome, attrezzatura disponibile e, per ogni giorno della settimana, la scheda
-   o il fartlek (oppure *Riposo*).
-3. Ogni giorno la Home mostra l'allenamento previsto nella palestra selezionata (si cambia con le chip in alto). Tocca **Inizia**.
+1. **Piano → Schede → Nuova scheda:** dai un nome e aggiungi blocchi: *Esercizi*, *Intervalli*, *WOD / circuito*, *Sport*.
+2. **Piano → Settimana:** con ＋ su un giorno aggiungi una sessione: una scheda, uno sport (con durata prevista) o degli
+   intervalli, con ora e luogo facoltativi. Un giorno può avere più sessioni; i giorni vuoti sono di riposo.
+3. **Profilo → I miei luoghi** (facoltativo): palestra, campo, piscina… Palestra e casa hanno l'attrezzatura.
+4. Ogni giorno **Oggi** mostra cosa c'è in programma: **Inizia** per farlo con l'app, **Registra** se l'hai già fatto.
+
+### Registrare un allenamento già fatto
+
+*＋ → Registra un allenamento già fatto* (o *Registra* da Oggi o da un giorno del Diario): sport, data, ora, durata,
+fatica, luogo e i campi dello sport (per il calcio tipo, minuti giocati, gol, assist, risultato; per il nuoto vasca,
+metri e stile…). Velocità media e passo si calcolano da soli. L'allenamento entra nello storico con il segno *registrato*.
+
+### Sport nella sessione
+
+Un blocco sport ha un **cronometro** (Avvia / Pausa / Riprendi) e *Fatto*. Avviarlo fa partire anche l'allenamento.
+Dopo *Fatto* compili la durata effettiva e i campi dello sport.
+
+### WOD e circuiti
+
+| Formato | Timer | Risultato |
+|---|---|---|
+| **AMRAP** | conto alla rovescia, *+1 giro* | giri + ripetizioni in più |
+| **EMOM** | conto alla rovescia, beep a ogni minuto, movimenti a rotazione | minuti completati |
+| **For Time** | cronometro, tempo limite facoltativo | tempo (o giri se scade il limite) |
+| **Round** | cronometro, *+1 giro* fino ai giri previsti | tempo |
+
+I movimenti sono testo libero o esercizi della libreria, con quantità in ripetizioni, metri o calorie e un peso facoltativo.
+Allo scadere del tempo il timer si ferma da solo.
+
+### Fatica e carico
+
+Alla fine di ogni allenamento indichi quanto è stato faticoso, da 1 a 10 (si cambia anche dopo, dal dettaglio). Il
+**carico** è *minuti × fatica*: permette di confrontare una partita di calcio con una sessione di pesi. In *Progressi* vedi
+il carico delle ultime 8 settimane e il confronto con la media delle 4 precedenti: oltre il +30% conviene dosare.
 
 ### Durante l'allenamento
 
@@ -167,8 +218,8 @@ Il tipo è dedotto automaticamente (vedi §7) ma si può cambiare per ogni eserc
 
 ### Corsa: fartlek e corsa continua
 
-*Corsa → Nuovo fartlek* oppure *Corsa continua*. Una corsa si può anche aggiungere a una scheda (*＋ Corsa / fartlek*),
-scegliendone una salvata o creandone una nuova.
+*Piano → Intervalli → Nuovo fartlek* oppure *Continuo*. Si sceglie l'attività: **corsa**, **bici** o **vogatore** (il
+vogatore non ha velocità). Gli intervalli si possono aggiungere a una scheda (*Intervalli*) o mettere nel Piano.
 
 **Corsa continua:** tempo totale, riscaldamento e defaticamento facoltativi e, sul tapis roulant, la velocità.
 
@@ -183,8 +234,9 @@ pausa e *Salta fase*.
 
 ### Diario
 
-- **Calendario:** i pallini indicano palestra (verde), corsa (blu), nota (giallo) e pesata (viola). Tocca un giorno per
-  vedere il dettaglio, registrare il peso o scrivere una nota.
+- **Calendario:** i pallini indicano allenamento (verde), corsa (blu), nota (giallo) e pesata (viola). Tocca un giorno per
+  vedere il dettaglio, registrare il peso, scrivere una nota o registrare un allenamento. *Tutti gli allenamenti* apre lo
+  storico completo.
 - **Peso:** peso attuale, variazione a 30 giorni, BMI, grafico (tocca per i valori) e lista delle pesate.
 - **Note:** tutte le note, con ricerca.
 
@@ -259,10 +311,10 @@ questo prepara una futura sincronizzazione (§11) senza migrazioni.
 
 | Tabella | Contenuto | Note |
 |---|---|---|
-| `profile` | un solo record `id: 'me'` | dati personali + preferenze (recupero, incremento, suoni, voce) |
-| `gyms` | palestre | `schedule: {weekday 1–7, kind: workout\|run, refId}[]`, `equipment[]` |
-| `workouts` | schede (template) | `exercises: {exerciseId, tracking, restSec, sets: {reps, weight, durationSec, warmup}[], run?}[]`. Un blocco di corsa ha `exerciseId: "run:<presetId>"`, `sets: []` e `run: {presetId, preset}` |
-| `sessions` | allenamenti svolti | copia delle serie con `done`/`doneAt`/`target`. `endedAt` vuoto = in corso; `pending` = allenamento preparato ma non ancora iniziato (`startedAt` diventa l'inizio vero quando si preme *Inizia*). `rest` = recupero attivo, `transition` = cambio esercizio attivo, `transitions[]` = cambi registrati (secondi) |
+| `profile` | un solo record `id: 'me'` | dati personali + preferenze; dalla 0.4 `sports[]` e `plan: {weekday, kind: workout\|run\|activity, refId?, sport?, plannedMin?, placeId?, time?}[]` |
+| `gyms` | luoghi | `kind` (palestra se assente), `equipment[]`. `schedule` resta solo per la migrazione dalla 0.3 |
+| `workouts` | schede (template) | `exercises: {exerciseId, tracking, restSec, sets: {reps, weight, durationSec, warmup}[], run?}[]`. Un blocco di corsa ha `exerciseId: "run:<presetId>"`, `sets: []` e `run: {presetId, preset}`; un blocco sport `exerciseId: "activity:<sport>"` e `activity: {sport, plannedMin, fields, durationSec, timerStartedAt, done}`; un WOD `exerciseId: "wod"` e `wod: {format, minutes, rounds, items[], startedAt, endedAt, result, done}` |
+| `sessions` | allenamenti svolti | copia delle serie con `done`/`doneAt`/`target`. `endedAt` vuoto = in corso; `pending` = allenamento preparato ma non ancora iniziato (`startedAt` diventa l'inizio vero quando si preme *Inizia*). `rest` = recupero attivo, `transition` = cambio esercizio attivo, `transitions[]` = cambi registrati (secondi). Dalla 0.4: `rpe` (fatica 1–10), `sport`, `logged` (registrato dopo) |
 | `runPresets` | configurazioni di corsa | `type: fartlek\|steady`, modalità, durate, range di durata e velocità, `steadySpeed` |
 | `runs` | corse svolte | sequenza di fasi generata, `startedAt`/`pausedAt`/`pausedMs`, completata sì/no; `sessionId`/`blockUid` se avviata da un allenamento |
 | `weights` | pesate | una per giorno (`date` YYYY-MM-DD) |
@@ -278,6 +330,12 @@ modifichi o elimini la scheda. `target` conserva l'obiettivo, che serve alla pro
 **Perché il blocco di corsa copia il preset.** La scheda resta valida anche se il preset viene modificato o eliminato.
 All'avvio si usa comunque la versione aggiornata del preset, se esiste ancora. I campi nuovi sono tutti facoltativi,
 quindi i dati delle versioni precedenti restano validi senza migrazioni.
+
+**Multisport senza cambiare il database (0.4).** Piano e sport stanno nel profilo, i luoghi riusano la tabella `gyms`
+con il campo `kind`, i nuovi blocchi stanno dentro `exercises[]`. Così la tabella `records` di Supabase e il suo controllo
+sui nomi delle tabelle restano invariati: **nessuna modifica SQL** per aggiornare. Alla prima apertura della 0.4
+(`useMigration` in `App.tsx`) i piani delle palestre diventano il piano unico, con la palestra come luogo, e gli sport
+vengono dedotti dai dati (palestra, più corsa se c'erano corse).
 
 **Evoluzione dello schema.** Per cambiare lo schema si aggiunge una nuova `db.version(n).stores(...)` con eventuale
 `.upgrade()`. Non si modificano mai le versioni esistenti.

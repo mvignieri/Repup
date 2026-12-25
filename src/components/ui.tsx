@@ -1,6 +1,7 @@
+import { createPortal } from 'react-dom';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { IBack, IClose } from './icons';
+import { IBack, IClose, IProfile as IProfileIcon } from './icons';
 import { fmtDuration } from '../lib/format';
 
 export function TopBar({ title, back, right }: { title: ReactNode; back?: boolean | string; right?: ReactNode }) {
@@ -24,7 +25,8 @@ export function Sheet({ title, onClose, children, footer, tall }: { title: React
     window.addEventListener('keydown', onKey);
     return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey); };
   }, [onClose]);
-  return (
+  // nel body: fuori dalle animazioni della pagina, sopra la tab bar
+  return createPortal(
     <div className="sheet-backdrop" onClick={onClose}>
       <div className={`sheet ${tall ? 'tall' : ''}`} role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-head">
@@ -34,7 +36,8 @@ export function Sheet({ title, onClose, children, footer, tall }: { title: React
         <div className="sheet-body">{children}</div>
         {footer && <div className="sheet-foot">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -163,4 +166,14 @@ export function Stat({ value, label }: { value: ReactNode; label: string }) {
 
 export function confirmAction(message: string) {
   return window.confirm(message);
+}
+
+/** Avatar in alto a destra delle pagine principali: apre il profilo. */
+export function ProfileButton({ name }: { name?: string }) {
+  const nav = useNavigate();
+  return (
+    <button className="avatar sm" aria-label="Profilo" onClick={() => nav('/profile')}>
+      {name ? name.slice(0, 1).toUpperCase() : <IProfileIcon weight="fill" />}
+    </button>
+  );
 }

@@ -54,7 +54,7 @@ export function Calendar({ month, onMonth, selected, onSelect, marks }: {
         })}
       </div>
       <div className="row wrap xsmall muted" style={{ gap: 12 }}>
-        <span className="row" style={{ gap: 4 }}><span className="dot w" /> Palestra</span>
+        <span className="row" style={{ gap: 4 }}><span className="dot w" /> Allenamento</span>
         <span className="row" style={{ gap: 4 }}><span className="dot r" /> Corsa</span>
         <span className="row" style={{ gap: 4 }}><span className="dot n" /> Nota</span>
         <span className="row" style={{ gap: 4 }}><span className="dot b" /> Peso</span>

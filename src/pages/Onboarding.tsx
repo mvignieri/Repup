@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { LoginPanel } from '../components/Account';
 import { NumInput, Segmented } from '../components/ui';
 import { db, now, uid } from '../db/db';
-import type { Experience, Goal, Sex } from '../db/types';
+import type { Experience, Goal, Sex, SportId } from '../db/types';
+import { GROUP_LABEL, SPORTS, type SportGroup } from '../lib/sports';
+import { SportIcon } from '../components/icons';
 import { todayISO } from '../lib/format';
 import { EXPERIENCES, GOALS, SEXES } from '../lib/profile';
 import { InstallCard } from '../components/InstallCard';
@@ -17,6 +19,8 @@ export default function Onboarding() {
   const [weight, setWeight] = useState<number>();
   const [goal, setGoal] = useState<Goal>('ipertrofia');
   const [experience, setExperience] = useState<Experience>('principiante');
+  const [sports, setSports] = useState<SportId[]>(['gym']);
+  const toggleSport = (s: SportId) => setSports((cur) => (cur.includes(s) ? cur.filter((x) => x !== s) : [...cur, s]));
   const sync = useSync();
   const googleName = (sync.user?.user_metadata as { full_name?: string } | undefined)?.full_name;
 
@@ -39,7 +43,8 @@ export default function Onboarding() {
     await db.transaction('rw', db.profile, db.weights, async () => {
       await db.profile.put({
         id: 'me', name: name.trim(), sex, birthDate: birthDate || undefined, heightCm, goal, experience,
-        defaultRestSec: GOALS.find((g) => g.id === goal)!.rest, weightStep: 2.5, sound: true, voice: true, createdAt: t, updatedAt: t,
+        defaultRestSec: GOALS.find((g) => g.id === goal)!.rest, weightStep: 2.5, sound: true, voice: true,
+        sports: SPORTS.filter((x) => sports.includes(x.id)).map((x) => x.id), plan: [], createdAt: t, updatedAt: t,
       });
       if (weight) await db.weights.add({ id: uid(), date: todayISO(), kg: weight, createdAt: t, updatedAt: t });
     });
@@ -55,7 +60,7 @@ export default function Onboarding() {
           <div className="col grow" style={{ justifyContent: 'center', gap: 20 }}>
             <img src="favicon.svg" alt="" className="logo" />
             <h1 style={{ fontSize: '2.2rem' }}>Benvenuto in RepUp</h1>
-            <p className="muted">Schede di allenamento, palestre, progressi e fartlek. Funziona anche offline{sync.enabled ? ', e con un account ritrovi i tuoi dati su ogni dispositivo' : ': tutto resta sul tuo telefono'}.</p>
+            <p className="muted">Palestra, corsa, sport di squadra, nuoto, WOD: pianifica la settimana, registra ogni allenamento e guarda il carico crescere. Funziona anche offline{sync.enabled ? ', e con un account ritrovi i tuoi dati su ogni dispositivo' : ': tutto resta sul tuo telefono'}.</p>
             <p className="muted">Ti faccio solo un paio di domande per partire.</p>
             <InstallCard compact firstRun />
             {sync.enabled && !sync.loading && (
@@ -64,7 +69,7 @@ export default function Onboarding() {
                 : (
                   <div className="card">
                     <b>Hai già un account?</b>
-                    <p className="small muted">Accedi per ritrovare schede, palestre e storico. Oppure tocca «Iniziamo» per usare l'app senza account.</p>
+                    <p className="small muted">Accedi per ritrovare schede, piano e storico. Oppure tocca «Iniziamo» per usare l'app senza account.</p>
                     <LoginPanel compact />
                   </div>
                 )
@@ -82,6 +87,24 @@ export default function Onboarding() {
         )}
 
         {step === 2 && (
+          <div className="col grow" style={{ gap: 14 }}>
+            <h1>Che sport pratichi?</h1>
+            <p className="muted">Scegline quanti vuoi: compariranno nel pulsante ＋, nel Piano e nelle schede, ognuno con i suoi campi (minuti giocati, distanza, vasca…). Puoi cambiarli dal profilo.</p>
+            {([...new Set(SPORTS.map((s) => s.group))] as SportGroup[]).map((g) => (
+              <div key={g} className="col" style={{ gap: 8 }}>
+                <span className="eyebrow">{GROUP_LABEL[g]}</span>
+                <div className="chips wrap">
+                  {SPORTS.filter((s) => s.group === g).map((s) => {
+                    const on = sports.includes(s.id);
+                    return <button key={s.id} className={`chip ${on ? 'on' : 'off'}`} aria-pressed={on} onClick={() => toggleSport(s.id)}><SportIcon sport={s.id} weight={on ? 'fill' : 'regular'} /> {s.label}</button>;
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {step === 3 && (
           <div className="col grow" style={{ gap: 16 }}>
             <h1>Misure</h1>
             <p className="muted">Servono per BMI e grafico del peso. Puoi cambiarle quando vuoi.</p>
@@ -92,7 +115,7 @@ export default function Onboarding() {
           </div>
         )}
 
-        {step === 3 && (
+        {step === 4 && (
           <div className="col grow" style={{ gap: 12 }}>
             <h1>Obiettivo</h1>
             {GOALS.map((g) => (
@@ -107,8 +130,8 @@ export default function Onboarding() {
 
         <div className="row">
           {step > 0 && <button className="btn lg" onClick={() => setStep(step - 1)}>Indietro</button>}
-          {step < 3 && <button className="btn primary lg grow" disabled={step === 1 && !name.trim()} onClick={() => setStep(step + 1)}>{step === 0 ? 'Iniziamo' : 'Avanti'}</button>}
-          {step === 3 && <button className="btn primary lg grow" onClick={finish}>Inizia ad allenarti</button>}
+          {step < 4 && <button className="btn primary lg grow" disabled={(step === 1 && !name.trim()) || (step === 2 && !sports.length)} onClick={() => setStep(step + 1)}>{step === 0 ? 'Iniziamo' : 'Avanti'}</button>}
+          {step === 4 && <button className="btn primary lg grow" onClick={finish}>Inizia ad allenarti</button>}
         </div>
       </div>
     </div>
